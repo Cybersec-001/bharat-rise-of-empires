@@ -48,7 +48,7 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=8';
+  const VER = '?v=9';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
   // fetched as blobs and decoded with createImageBitmap: this does not depend on
   // the <img> loader, which stalls while the WebGL context is warming up
@@ -97,12 +97,12 @@ window.B = {};
   B.manifest = null;
 
   const SETS = [
-    ['ground', 'ground_color.jpg', 'ground_normal.jpg', 'ground_rough.jpg'],
-    ['plaster', 'plaster_color.jpg', 'plaster_normal.jpg', 'plaster_rough.jpg'],
-    ['wood', 'wood_color.jpg', 'wood_normal.jpg', 'wood_rough.jpg'],
-    ['stone', 'stone_color.jpg', 'stone_normal.jpg', 'stone_rough.jpg'],
-    ['rock', 'rock_color.jpg', 'rock_normal.jpg', 'rock_rough.jpg'],
-    ['thatch', 'thatch_color.jpg', 'thatch_normal.jpg', null]
+    ['ground', 'tex/ground_color.jpg', 'tex/ground_normal.jpg', 'tex/ground_rough.jpg'],
+    ['plaster', 'tex/plaster_color.jpg', 'tex/plaster_normal.jpg', 'tex/plaster_rough.jpg'],
+    ['wood', 'tex/wood_color.jpg', 'tex/wood_normal.jpg', 'tex/wood_rough.jpg'],
+    ['stone', 'tex/stone_color.jpg', 'tex/stone_normal.jpg', 'tex/stone_rough.jpg'],
+    ['rock', 'tex/rock_color.jpg', 'tex/rock_normal.jpg', 'tex/rock_rough.jpg'],
+    ['thatch', 'tex/thatch_color.jpg', 'tex/thatch_normal.jpg', null]
   ];
 
   /* every GLB in the repo, loaded as a PlayCanvas container asset */
