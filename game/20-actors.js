@@ -9,8 +9,12 @@
     walk: 'HumanArmature|Walking',
     run: 'HumanArmature|Run',
     attack: 'HumanArmature|Run_swordAttack',
+    jump: 'HumanArmature|Jump',
+    roll: 'HumanArmature|Roll_sword',
+    block: 'HumanArmature|Idle_swordLeft',
     death: 'HumanArmature|Death'
   };
+  const ONESHOT = { attack: 1, death: 1, jump: 1, roll: 1 };
   // weapon sits in the right palm; tune here if the grip looks wrong
   const WEAPON_OFFSET = { x: 0, y: 0, z: 0.02, rx: 0, ry: 0, rz: 0 };
 
@@ -52,6 +56,8 @@
             m.diffuse = new pc.Color().fromString(tint[src.name]);
             m.update();
           }
+          m._baseEmissive = m.emissive ? m.emissive.clone() : new pc.Color(0, 0, 0);
+          m._baseEmissiveIntensity = m.emissiveIntensity || 0;
           clones[src.name] = m;
         }
         mi[i].material = m;
@@ -73,9 +79,7 @@
     Object.keys(CLIPS).forEach((state) => {
       const clip = byName[CLIPS[state]];
       if (!clip) return;
-      if (state === 'attack' || state === 'death') {
-        if (clip.resource) clip.resource.looping = false;
-      }
+      if (ONESHOT[state] && clip.resource) clip.resource.looping = false;
       ent.anim.assignAnimation(state, clip.resource);
     });
 
@@ -105,6 +109,30 @@
     play(actor, 'idle', 0);
     B.actors.push(actor);
     return actor;
+  };
+
+  /* ---------------------------------------------------------- hit flash */
+  const GLOW_A = new pc.Color().fromString('#ffb070');
+  const GLOW_B = new pc.Color().fromString('#ff3b22');
+  const GLOW_W = new pc.Color().fromString('#ffffff');
+  // k is 0..1: 0 restores the material's own emissive, 1 is a full white-hot flash
+  B.setActorGlow = function (actor, k, kind) {
+    if (!actor || !actor.mats) return;
+    if (actor._glow !== undefined && Math.abs(actor._glow - k) < 0.015) return;
+    actor._glow = k;
+    const c = kind === 'telegraph' ? GLOW_B : (kind === 'parry' ? GLOW_W : GLOW_A);
+    for (const key in actor.mats) {
+      const m = actor.mats[key];
+      if (!m._baseEmissive) continue;
+      if (k <= 0.001) {
+        m.emissive = m._baseEmissive.clone();
+        m.emissiveIntensity = m._baseEmissiveIntensity;
+      } else {
+        m.emissive = c;
+        m.emissiveIntensity = 0.35 + k * 2.4;
+      }
+      m.update();
+    }
   };
 
   /* ---------------------------------------------------------- health bar */

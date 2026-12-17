@@ -150,6 +150,9 @@
     const rand = B.rng(20261217);
     const colliders = [];
     B.colliders = colliders;
+    // upright volumes the camera must not pass through (huts, tower, well, stalls)
+    const solids = [];
+    B.solids = solids;
     const root = new pc.Entity('world');
     app.root.addChild(root);
     B.worldRoot = root;
@@ -176,11 +179,17 @@
     ground.setLocalScale(320, 1, 320);
     root.addChild(ground);
 
+    const NO_CAM_BLOCK = { tree1: 1, tree2: 1, tree4: 1, bush1: 1, grass1: 1, path_straight: 1, fence: 1 };
     const add = (name, o, r) => {
       const e = B.spawn(name, o);
       if (!e) return null;
       root.addChild(e);
       if (r) colliders.push({ x: o.x, z: o.z, r: r });
+      if (r && !NO_CAM_BLOCK[name]) {
+        const b = B.manifest[name].bounds;
+        const h = (b[4] - b[1]) * (e.spawnScale || 1) + (o.y || 0);
+        if (h > 1.2) solids.push({ x: o.x, z: o.z, r: r * 0.94, h: h });
+      }
       return e;
     };
 

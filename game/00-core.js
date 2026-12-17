@@ -15,11 +15,15 @@ window.B = {};
     (navigator.hardwareConcurrency || 4) <= 4 || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 
   B.el = {
-    canvas: $('c'), hud: $('hud'), quest: $('quest'), questTitle: $('questTitle'),
-    questObj: $('questObj'), questCount: $('questCount'), hpfill: $('hpfill'),
+    canvas: $('c'), hud: $('hud'), quests: $('quests'), hpfill: $('hpfill'),
     banner: $('banner'), flash: $('flash'), joy: $('joy'), knob: $('knob'), atk: $('atk'),
+    blk: $('blk'), roll: $('roll'), jump: $('jump'), lockb: $('lockb'), talkb: $('talkb'),
+    lock: $('lock'), dmg: $('dmg'), bossbar: $('bossbar'), bossfill: $('bossfill'), bossName: $('bossName'),
+    dlg: $('dlg'), dlgWho: $('dlgWho'), dlgSay: $('dlgSay'), dlgOpts: $('dlgOpts'),
+    lvlRow: $('lvlRow'), lvlTxt: $('lvlTxt'), xpfill: $('xpfill'),
     title: $('title'), dead: $('dead'), loading: $('loading'), err: $('err'),
-    startBtn: $('startBtn'), againBtn: $('againBtn'), keyhint: $('keyhint'),
+    startBtn: $('startBtn'), againBtn: $('againBtn'), newBtn: $('newBtn'), freshBtn: $('freshBtn'),
+    keyhint: $('keyhint'), foot: $('foot'),
     bar: $('loadbar'), pct: $('loadpct')
   };
 
@@ -27,8 +31,8 @@ window.B = {};
   window.addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
   if (B.el.keyhint) {
     B.el.keyhint.innerHTML = B.IS_TOUCH
-      ? '<span>Left stick: move</span><span>Drag right: look</span><span>Strike: sword</span>'
-      : '<span>WASD / arrows: move</span><span>Drag: look</span><span>Space or click: strike</span><span>Shift: run</span>';
+      ? '<span>Left stick: move</span><span>Drag right: look</span><span>Strike &middot; Block &middot; Roll &middot; Jump</span><span>Lock: nearest raider</span>'
+      : '<span>WASD move</span><span>Space jump</span><span>Click / J strike</span><span>K or right-click block</span><span>Q roll</span><span>T lock on</span><span>E talk</span><span>Shift run</span>';
   }
 
   B.fail = function (msg) {
@@ -265,6 +269,16 @@ window.B = {};
     B.mats._default = makeMat('_default', { tint: '#cbb99a', rough: 0.9 });
   };
   B.mat = (name) => B.mats[name] || B.mats._default;
+
+  B.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  B.lerp = (a, b, t) => a + (b - a) * t;
+  // shortest-arc angle interpolation, so yaw never spins the long way round
+  B.angleLerp = function (a, b, t) {
+    let d = b - a;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return a + d * t;
+  };
 
   B.rng = function (seed) {
     let a = seed >>> 0;
