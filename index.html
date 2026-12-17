@@ -29,30 +29,36 @@
   #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s ease;}
   #hud.on{opacity:1;}
 
-  .quest{
+  .quests{
     position:absolute;top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));
-    min-width:210px;max-width:min(58vw,330px);
-    padding:10px 14px 12px;
+    display:flex;flex-direction:column;gap:7px;max-width:min(58vw,330px);
+  }
+  .quest{
+    min-width:190px;
+    padding:9px 13px 10px;
     background:linear-gradient(160deg,rgba(26,17,8,.82),rgba(26,17,8,.62));
     border:1px solid rgba(242,193,78,.32);
     border-left:3px solid var(--saffron);
     border-radius:3px 10px 10px 3px;
     backdrop-filter:blur(3px);
     box-shadow:0 6px 24px rgba(0,0,0,.35);
+    transition:opacity .3s ease;
   }
   .quest .kicker{
     font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;
-    color:var(--gold);opacity:.85;margin-bottom:5px;
+    color:var(--gold);opacity:.85;margin-bottom:4px;
   }
-  .quest .title{font-size:14.5px;line-height:1.25;font-weight:600;letter-spacing:.01em;}
-  .quest .obj{font-size:11.5px;line-height:1.4;opacity:.78;margin-top:6px;}
+  .quest .title{font-size:13.5px;line-height:1.25;font-weight:600;letter-spacing:.01em;}
+  .quest .obj{font-size:11px;line-height:1.4;opacity:.78;margin-top:5px;}
   .quest .count{
-    display:inline-block;margin-top:8px;font-variant-numeric:tabular-nums;
-    font-size:12px;letter-spacing:.12em;color:var(--gold);
-    border-top:1px solid rgba(242,193,78,.2);padding-top:7px;width:100%;
+    display:block;margin-top:7px;font-variant-numeric:tabular-nums;
+    font-size:11.5px;letter-spacing:.12em;color:var(--gold);
+    border-top:1px solid rgba(242,193,78,.2);padding-top:6px;
   }
   .quest.done{border-left-color:#7fd18a;border-color:rgba(127,209,138,.45);}
   .quest.done .kicker,.quest.done .count{color:#9ee6a6;}
+  .quest.done .title{opacity:.75;}
+  .quest.locked{opacity:.45;border-left-color:#6b5a3c;}
 
   .vitals{
     position:absolute;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));
@@ -71,6 +77,23 @@
     background:linear-gradient(90deg,#b8321f,#e8571e 55%,#f2a03e);
     transition:width .18s ease;
   }
+
+  .lvl{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:5px;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);opacity:.9;}
+  .lvl .xp{display:block;width:56px;height:4px;border-radius:3px;background:rgba(0,0,0,.5);border:1px solid rgba(242,193,78,.28);overflow:hidden;}
+  .lvl .xp i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#f2c14e,#ffe9a8);transition:width .25s ease;}
+
+  /* boss bar */
+  #bossbar{
+    position:absolute;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);
+    width:min(62vw,420px);opacity:0;transition:opacity .35s ease;text-align:center;
+  }
+  #bossbar.on{opacity:1;}
+  #bossbar .bname{
+    font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:#ffb08a;
+    margin-bottom:5px;text-shadow:0 1px 6px rgba(0,0,0,.8);
+  }
+  #bossbar .btrack{height:8px;border-radius:5px;background:rgba(0,0,0,.55);border:1px solid rgba(255,120,70,.45);overflow:hidden;}
+  #bossfill{height:100%;width:100%;background:linear-gradient(90deg,#7e1a12,#c8351c 60%,#f2703a);transition:width .2s ease;}
 
   #banner{
     position:absolute;left:50%;top:26%;transform:translate(-50%,-50%) scale(.96);
@@ -94,6 +117,31 @@
   }
   #flash.hit{opacity:1;transition:opacity .04s ease;}
 
+  /* lock-on reticle + floating damage numbers */
+  #lock{
+    position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;
+    display:none;pointer-events:none;
+  }
+  #lock.on{display:block;}
+  #lock i{
+    position:absolute;width:9px;height:9px;border:2px solid #ffd98a;opacity:.9;
+  }
+  #lock i:nth-child(1){left:0;top:0;border-right:none;border-bottom:none;}
+  #lock i:nth-child(2){right:0;top:0;border-left:none;border-bottom:none;}
+  #lock i:nth-child(3){left:0;bottom:0;border-right:none;border-top:none;}
+  #lock i:nth-child(4){right:0;bottom:0;border-left:none;border-top:none;}
+  #lock b{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#ffd98a;}
+
+  #dmg{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+  .dnum{
+    position:absolute;left:0;top:0;font-variant-numeric:tabular-nums;
+    font-size:15px;font-weight:700;color:#ffd98a;
+    text-shadow:0 2px 6px rgba(0,0,0,.85),0 0 10px rgba(255,150,60,.4);
+    transform:translate(-50%,-50%);will-change:transform,opacity;
+  }
+  .dnum.crit{color:#ff9a6a;font-size:19px;}
+  .dnum.heal{color:#9ee6a6;}
+
   /* ---------- touch controls ---------- */
   #touch{position:absolute;inset:0;display:none;}
   body.touch #touch{display:block;}
@@ -112,23 +160,72 @@
     box-shadow:0 3px 14px rgba(0,0,0,.4);
     transition:transform .06s linear;
   }
-  #atk{
-    position:absolute;right:calc(20px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));
-    width:94px;height:94px;border-radius:50%;
+  .tbtn{
+    position:absolute;border-radius:50%;pointer-events:auto;
     display:flex;align-items:center;justify-content:center;
-    font-size:30px;line-height:1;
+    font-size:12px;letter-spacing:.06em;font-weight:600;color:#2a1a06;
+    background:radial-gradient(circle at 38% 32%,rgba(255,235,200,.92),rgba(220,190,140,.75));
+    border:1px solid rgba(255,240,200,.6);
+    box-shadow:0 5px 16px rgba(0,0,0,.42);
+    transition:transform .07s ease,filter .07s ease;
+    line-height:1;
+  }
+  .tbtn.down{transform:scale(.93);filter:brightness(1.15);}
+  .tbtn .lbl{
+    position:absolute;bottom:-14px;left:-6px;right:-6px;text-align:center;
+    font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:rgba(246,231,200,.62);
+    font-weight:500;
+  }
+  #atk{
+    right:calc(20px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));
+    width:94px;height:94px;font-size:30px;
     color:#2a1a06;
     background:radial-gradient(circle at 38% 32%,#ffd982,#e8a020 60%,#c07310);
-    border:1px solid rgba(255,240,200,.6);
-    box-shadow:0 6px 20px rgba(0,0,0,.45);
-    pointer-events:auto;
-    transition:transform .07s ease,filter .07s ease;
   }
-  #atk:active,#atk.down{transform:scale(.93);filter:brightness(1.15);}
-  #atk .lbl{
-    position:absolute;bottom:-17px;left:0;right:0;text-align:center;
-    font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(246,231,200,.6);
+  #blk{
+    right:calc(126px + env(safe-area-inset-right));bottom:calc(38px + env(safe-area-inset-bottom));
+    width:64px;height:64px;font-size:20px;
   }
+  #roll{
+    right:calc(120px + env(safe-area-inset-right));bottom:calc(116px + env(safe-area-inset-bottom));
+    width:56px;height:56px;font-size:10px;
+  }
+  #jump{
+    right:calc(38px + env(safe-area-inset-right));bottom:calc(136px + env(safe-area-inset-bottom));
+    width:56px;height:56px;font-size:10px;
+  }
+  #lockb{
+    right:calc(40px + env(safe-area-inset-right));bottom:calc(206px + env(safe-area-inset-bottom));
+    width:48px;height:48px;font-size:9px;
+  }
+  #talkb{
+    right:calc(126px + env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom));
+    width:74px;height:44px;border-radius:14px;font-size:10px;
+    display:none;background:radial-gradient(circle at 40% 30%,#cdf0b8,#7fd18a 65%,#4e9a5c);
+  }
+  #talkb.on{display:flex;}
+
+  /* ---------- dialogue ---------- */
+  #dlg{
+    position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    width:min(92vw,560px);display:none;pointer-events:auto;
+    background:linear-gradient(180deg,rgba(22,14,6,.94),rgba(22,14,6,.88));
+    border:1px solid rgba(242,193,78,.4);border-radius:12px;
+    padding:14px 16px 15px;box-shadow:0 14px 40px rgba(0,0,0,.6);
+  }
+  #dlg.on{display:block;}
+  #dlg .who{
+    font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;
+  }
+  #dlg .say{font-size:13.5px;line-height:1.5;color:#f6e7c8;}
+  #dlg .opts{margin-top:11px;display:flex;flex-direction:column;gap:7px;}
+  #dlg .opt{
+    font:inherit;font-size:12.5px;text-align:left;cursor:pointer;
+    padding:9px 12px;border-radius:8px;color:#ffe9b8;
+    background:rgba(242,193,78,.10);border:1px solid rgba(242,193,78,.30);
+  }
+  #dlg .opt:active{background:rgba(242,193,78,.22);}
+  #dlg .opt b{color:#ffd98a;}
 
   /* ---------- screens ---------- */
   .screen{
@@ -172,13 +269,19 @@
   }
   .keys span{border:1px solid rgba(246,231,200,.22);border-radius:4px;padding:5px 9px;}
   button.play{
-    margin-top:24px;
+    margin-top:20px;
     font:inherit;font-size:13px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;
     color:#241503;background:linear-gradient(180deg,#ffd982,#e8a020);
     border:none;border-radius:999px;padding:15px 34px;cursor:pointer;
     box-shadow:0 10px 28px rgba(232,135,30,.28),inset 0 1px 0 rgba(255,255,255,.5);
   }
   button.play:active{transform:translateY(1px);}
+  button.ghost{
+    margin-top:10px;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    color:rgba(246,231,200,.7);background:transparent;border:1px solid rgba(246,231,200,.24);
+    border-radius:999px;padding:10px 22px;cursor:pointer;
+  }
+  button.ghost:active{background:rgba(246,231,200,.08);}
   .foot{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.4;}
   #dead .kicker{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#e8871e;opacity:.9;}
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#160f07;z-index:20;
@@ -187,10 +290,13 @@
   #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:30px;text-align:center;
     background:#160f07;z-index:30;font-size:13px;line-height:1.6;color:#ffd0b0;}
   @media (max-width:520px){
-    .quest{min-width:0;max-width:55vw;padding:8px 11px 10px;}
+    .quest{min-width:0;padding:8px 11px 9px;}
+    .quests{max-width:55vw;gap:5px;}
     .vitals{width:33vw;}
-    .quest .title{font-size:12.5px;}
-    .quest .obj{font-size:10.5px;}
+    .quest .title{font-size:12px;}
+    .quest .obj{font-size:10px;display:none;}
+    .quest .count{font-size:10.5px;margin-top:5px;padding-top:5px;}
+    #dlg .say{font-size:12.5px;}
   }
 
   /* ---------- loading progress ---------- */
@@ -205,24 +311,38 @@
 <canvas id="c"></canvas>
 
 <div id="hud">
-  <div class="quest" id="quest">
-    <div class="kicker">Quest</div>
-    <div class="title" id="questTitle">Drive the raiders out of Devgarh</div>
-    <div class="obj" id="questObj">The village well is quiet. Three raiders prowl the edge of Devgarh. Strike them down and the village is safe.</div>
-    <div class="count" id="questCount">Raiders defeated 0 / 3</div>
-  </div>
+  <div class="quests" id="quests"></div>
 
   <div class="vitals">
-    <div class="name">Aryaveer</div>
+    <div class="name" id="heroName">Aryaveer</div>
     <div class="hp"><div class="hpfill" id="hpfill"></div></div>
+    <div class="lvl" id="lvlRow" style="display:none;">
+      <span id="lvlTxt">Lv 1</span>
+      <span class="xp"><i id="xpfill"></i></span>
+    </div>
   </div>
 
+  <div id="bossbar"><div class="bname" id="bossName">Raider Chief</div><div class="btrack"><div id="bossfill"></div></div></div>
+
+  <div id="lock"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="dmg"></div>
   <div id="banner"></div>
   <div id="flash"></div>
 
   <div id="touch">
     <div id="joy"><div id="knob"></div></div>
-    <div id="atk">&#9876;<div class="lbl">Strike</div></div>
+    <div class="tbtn" id="atk">&#9876;<div class="lbl">Strike</div></div>
+    <div class="tbtn" id="blk">&#9670;<div class="lbl">Block</div></div>
+    <div class="tbtn" id="roll">&#8635;<div class="lbl">Roll</div></div>
+    <div class="tbtn" id="jump">&#9650;<div class="lbl">Jump</div></div>
+    <div class="tbtn" id="lockb">&#9678;<div class="lbl">Lock</div></div>
+    <div class="tbtn" id="talkb">Talk</div>
+  </div>
+
+  <div id="dlg">
+    <div class="who" id="dlgWho">Villager</div>
+    <div class="say" id="dlgSay"></div>
+    <div class="opts" id="dlgOpts"></div>
   </div>
 </div>
 
@@ -235,13 +355,15 @@
   </div>
   <div class="keys" id="keyhint"></div>
   <button class="play" id="startBtn">Enter Devgarh</button>
-  <div class="foot">Devgarh &middot; Year of the Long Drought</div>
+  <button class="ghost" id="newBtn" style="display:none;">New game</button>
+  <div class="foot" id="foot">Devgarh &middot; Year of the Long Drought</div>
 </div>
 
 <div class="screen hide" id="dead">
   <div class="kicker">Aryaveer has fallen</div>
   <h1 style="font-size:clamp(30px,8vw,54px);letter-spacing:.08em;">The village still calls</h1>
   <button class="play" id="againBtn">Rise again</button>
+  <button class="ghost" id="freshBtn">New game</button>
 </div>
 
 <div id="loading">
@@ -257,10 +379,10 @@ if (!window.pc) {
   document.write('<script src="https://cdn.jsdelivr.net/npm/playcanvas@2.24.4/build/playcanvas.min.js"><\/script>');
 }
 </script>
-<script src="./game/00-core.js?v=12"></script>
-<script src="./game/10-world.js?v=12"></script>
-<script src="./game/20-actors.js?v=12"></script>
-<script src="./game/30-game.js?v=12"></script>
-<script src="./game/40-boot.js?v=12"></script>
+<script src="./game/00-core.js?v=13"></script>
+<script src="./game/10-world.js?v=13"></script>
+<script src="./game/20-actors.js?v=13"></script>
+<script src="./game/30-game.js?v=13"></script>
+<script src="./game/40-boot.js?v=13"></script>
 </body>
 </html>
