@@ -697,7 +697,8 @@ class Particles {
 
 
 const $ = (id) => document.getElementById(id);
-const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches ||
+  navigator.maxTouchPoints > 0 || 'ontouchstart' in window || window.innerWidth < 820;
 const PARAMS = new URLSearchParams(location.search);
 
 const el = {
@@ -709,6 +710,8 @@ const el = {
 };
 
 if (IS_TOUCH) document.body.classList.add('touch');
+// a tablet or a browser that reports a fine pointer can still be touched
+window.addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
 el.keyhint.innerHTML = IS_TOUCH
   ? '<span>Left stick: move</span><span>Drag right: look</span><span>Strike: sword</span>'
   : '<span>WASD / arrows: move</span><span>Drag: look</span><span>Space or click: strike</span><span>Shift: run</span>';
