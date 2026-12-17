@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#160f07" />
+<meta name="description" content="BHARAT: Rise of Empires - a small playable browser prototype. One village, one hero, one fight." />
+<title>BHARAT: Rise of Empires - Prototype</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23160f07'/%3E%3Cpath d='M32 10l6 14 15 2-11 11 3 15-13-8-13 8 3-15-11-11 15-2z' fill='%23e8a020'/%3E%3C/svg%3E" />
+<style>
+  :root{
+    --saffron:#e8871e;
+    --gold:#f2c14e;
+    --ink:#160f07;
+    --cream:#f6e7c8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#160f07;}
+  body{
+    font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--cream);
+    user-select:none;
+    touch-action:none;
+    overscroll-behavior:none;
+  }
+  canvas#c{display:block;width:100%;height:100%;position:fixed;inset:0;touch-action:none;}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s ease;}
+  #hud.on{opacity:1;}
+
+  .quest{
+    position:absolute;top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));
+    min-width:210px;max-width:min(58vw,330px);
+    padding:10px 14px 12px;
+    background:linear-gradient(160deg,rgba(26,17,8,.82),rgba(26,17,8,.62));
+    border:1px solid rgba(242,193,78,.32);
+    border-left:3px solid var(--saffron);
+    border-radius:3px 10px 10px 3px;
+    backdrop-filter:blur(3px);
+    box-shadow:0 6px 24px rgba(0,0,0,.35);
+  }
+  .quest .kicker{
+    font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--gold);opacity:.85;margin-bottom:5px;
+  }
+  .quest .title{font-size:14.5px;line-height:1.25;font-weight:600;letter-spacing:.01em;}
+  .quest .obj{font-size:11.5px;line-height:1.4;opacity:.78;margin-top:6px;}
+  .quest .count{
+    display:inline-block;margin-top:8px;font-variant-numeric:tabular-nums;
+    font-size:12px;letter-spacing:.12em;color:var(--gold);
+    border-top:1px solid rgba(242,193,78,.2);padding-top:7px;width:100%;
+  }
+  .quest.done{border-left-color:#7fd18a;border-color:rgba(127,209,138,.45);}
+  .quest.done .kicker,.quest.done .count{color:#9ee6a6;}
+
+  .vitals{
+    position:absolute;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));
+    width:min(38vw,190px);text-align:right;
+  }
+  .vitals .name{
+    font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;
+    color:var(--gold);opacity:.85;margin-bottom:6px;
+  }
+  .hp{
+    height:9px;border-radius:5px;overflow:hidden;
+    background:rgba(0,0,0,.5);border:1px solid rgba(242,193,78,.3);
+  }
+  .hpfill{
+    height:100%;width:100%;
+    background:linear-gradient(90deg,#b8321f,#e8571e 55%,#f2a03e);
+    transition:width .18s ease;
+  }
+
+  #banner{
+    position:absolute;left:50%;top:26%;transform:translate(-50%,-50%) scale(.96);
+    text-align:center;opacity:0;transition:opacity .35s ease,transform .35s ease;
+    padding:12px 22px;
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(15px,3.6vw,21px);letter-spacing:.06em;
+    background:linear-gradient(180deg,rgba(26,17,8,.86),rgba(26,17,8,.55));
+    border-top:1px solid rgba(242,193,78,.5);
+    border-bottom:1px solid rgba(242,193,78,.5);
+    max-width:86vw;
+  }
+  #banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  #banner.gold{color:#ffe6a6;text-shadow:0 0 18px rgba(242,193,78,.55);}
+  #banner small{display:block;font-family:ui-sans-serif,system-ui,sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-top:6px;}
+
+  #flash{
+    position:absolute;inset:0;pointer-events:none;opacity:0;
+    box-shadow:inset 0 0 120px 20px rgba(180,20,10,.85);
+    transition:opacity .28s ease;
+  }
+  #flash.hit{opacity:1;transition:opacity .04s ease;}
+
+  /* ---------- touch controls ---------- */
+  #touch{position:absolute;inset:0;display:none;}
+  body.touch #touch{display:block;}
+  #joy{
+    position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));
+    width:132px;height:132px;border-radius:50%;
+    background:radial-gradient(circle at 50% 50%,rgba(246,231,200,.10),rgba(246,231,200,.03) 70%,transparent 72%);
+    border:1px solid rgba(246,231,200,.22);
+    pointer-events:auto;
+  }
+  #knob{
+    position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;
+    border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,rgba(242,193,78,.85),rgba(232,135,30,.55));
+    border:1px solid rgba(255,235,190,.5);
+    box-shadow:0 3px 14px rgba(0,0,0,.4);
+    transition:transform .06s linear;
+  }
+  #atk{
+    position:absolute;right:calc(20px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));
+    width:94px;height:94px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:30px;line-height:1;
+    color:#2a1a06;
+    background:radial-gradient(circle at 38% 32%,#ffd982,#e8a020 60%,#c07310);
+    border:1px solid rgba(255,240,200,.6);
+    box-shadow:0 6px 20px rgba(0,0,0,.45);
+    pointer-events:auto;
+    transition:transform .07s ease,filter .07s ease;
+  }
+  #atk:active,#atk.down{transform:scale(.93);filter:brightness(1.15);}
+  #atk .lbl{
+    position:absolute;bottom:-17px;left:0;right:0;text-align:center;
+    font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(246,231,200,.6);
+  }
+
+  /* ---------- screens ---------- */
+  .screen{
+    position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:26px;
+    background:
+      radial-gradient(ellipse at 50% 120%,rgba(232,135,30,.20),transparent 60%),
+      radial-gradient(ellipse at 50% -10%,rgba(90,140,180,.16),transparent 55%),
+      rgba(14,9,4,.90);
+    backdrop-filter:blur(2px);
+    z-index:10;
+  }
+  .screen.hide{display:none;}
+  .screen h1{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(40px,12vw,86px);
+    letter-spacing:.14em;
+    margin:0;
+    line-height:.95;
+    color:#ffe9b8;
+    text-shadow:0 0 40px rgba(232,135,30,.5),0 2px 0 rgba(0,0,0,.5);
+  }
+  .screen h2{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(14px,3.4vw,20px);
+    font-weight:400;font-style:italic;
+    letter-spacing:.22em;text-transform:uppercase;
+    color:var(--gold);opacity:.9;margin:10px 0 0;
+  }
+  .rule{
+    width:min(70vw,340px);height:1px;margin:20px 0 16px;
+    background:linear-gradient(90deg,transparent,rgba(242,193,78,.55),transparent);
+  }
+  .note{
+    font-size:12.5px;line-height:1.6;max-width:min(88vw,430px);opacity:.78;
+  }
+  .note b{color:#ffd98a;font-weight:600;}
+  .keys{
+    margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+    font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.62;
+  }
+  .keys span{border:1px solid rgba(246,231,200,.22);border-radius:4px;padding:5px 9px;}
+  button.play{
+    margin-top:24px;
+    font:inherit;font-size:13px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;
+    color:#241503;background:linear-gradient(180deg,#ffd982,#e8a020);
+    border:none;border-radius:999px;padding:15px 34px;cursor:pointer;
+    box-shadow:0 10px 28px rgba(232,135,30,.28),inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  button.play:active{transform:translateY(1px);}
+  .foot{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.4;}
+  #dead .kicker{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#e8871e;opacity:.9;}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#160f07;z-index:20;
+    font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:rgba(246,231,200,.6);}
+  #loading.hide{display:none;}
+  #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:30px;text-align:center;
+    background:#160f07;z-index:30;font-size:13px;line-height:1.6;color:#ffd0b0;}
+  @media (max-width:520px){
+    .quest{min-width:0;max-width:64vw;padding:8px 11px 10px;}
+    .quest .title{font-size:12.5px;}
+    .quest .obj{font-size:10.5px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="quest" id="quest">
+    <div class="kicker">Quest</div>
+    <div class="title" id="questTitle">Drive the raiders out of Devgarh</div>
+    <div class="obj" id="questObj">The village well is quiet. Three raiders prowl the edge of Devgarh. Strike them down and the village is safe.</div>
+    <div class="count" id="questCount">Raiders defeated 0 / 3</div>
+  </div>
+
+  <div class="vitals">
+    <div class="name">Aryaveer</div>
+    <div class="hp"><div class="hpfill" id="hpfill"></div></div>
+  </div>
+
+  <div id="banner"></div>
+  <div id="flash"></div>
+
+  <div id="touch">
+    <div id="joy"><div id="knob"></div></div>
+    <div id="atk">&#9876;<div class="lbl">Strike</div></div>
+  </div>
+</div>
+
+<div class="screen" id="title">
+  <h1>BHARAT</h1>
+  <h2>Rise of Empires</h2>
+  <div class="rule"></div>
+  <div class="note">
+    <b>Playable prototype.</b> One village, one hero, one fight. A small vertical slice of the vision, not the full open world.
+  </div>
+  <div class="keys" id="keyhint"></div>
+  <button class="play" id="startBtn">Enter Devgarh</button>
+  <div class="foot">Devgarh &middot; Year of the Long Drought</div>
+</div>
+
+<div class="screen hide" id="dead">
+  <div class="kicker">Aryaveer has fallen</div>
+  <h1 style="font-size:clamp(30px,8vw,54px);letter-spacing:.08em;">The village still calls</h1>
+  <button class="play" id="againBtn">Rise again</button>
+</div>
+
+<div id="loading">Loading Devgarh&hellip;</div>
+<div id="err"></div>
+
+
+<script src="./playcanvas.min.js"></script>
+<script>
+if (!window.pc) {
+  document.write('<script src="https://cdn.jsdelivr.net/npm/playcanvas@2.24.4/build/playcanvas.min.js"><\/script>');
+}
+</script>
+<script>(function(){
+'use strict';
+const pc = window.pc;
+if (!pc) { document.getElementById('err').style.display='flex';
+  document.getElementById('err').textContent='The game engine could not load. Check the internet connection and reload.';
+  document.getElementById('loading').classList.add('hide'); return; }
+
+/* ---------------- scene ---------------- */
+// Devgarh - the village, built from PlayCanvas primitives. No external assets.
+
+
+const matCache = new Map();
+
+function getMat(hex, gloss = 0.12) {
+  const key = hex + ':' + gloss;
+  if (matCache.has(key)) return matCache.get(key);
+  const m = new pc.StandardMaterial();
+  m.diffuse = new pc.Color().fromString(hex);
+  m.useMetalness = false;
+  m.gloss = gloss;
+  m.specular = new pc.Color(0.04, 0.04, 0.04);
+  m.update();
+  matCache.set(key, m);
+  return m;
+}
+
+function part(parent, type, hex, o = {}) {
+  const e = new pc.Entity();
+  e.addComponent('model', { type, castShadows: false, receiveShadows: false });
+  e.model.material = getMat(hex, o.gloss);
+  e.setLocalPosition(o.x || 0, o.y || 0, o.z || 0);
+  const s = o.s !== undefined ? o.s : 1;
+  e.setLocalScale(o.sx !== undefined ? o.sx : s, o.sy !== undefined ? o.sy : s, o.sz !== undefined ? o.sz : s);
+  if (o.rx || o.ry || o.rz) e.setLocalEulerAngles(o.rx || 0, o.ry || 0, o.rz || 0);
+  parent.addChild(e);
+  return e;
+}
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function unlit(hex, opts = {}) {
+  const m = new pc.StandardMaterial();
+  m.diffuse = new pc.Color().fromString(hex);
+  m.useLighting = false;
+  m.useMetalness = false;
+  m.gloss = 0;
+  m.specular = new pc.Color(0, 0, 0);
+  if (opts.texture) { m.emissiveMap = opts.texture; m.emissive = new pc.Color(1, 1, 1); }
+  if (opts.cullFront) m.cull = pc.CULLFACE_FRONT;
+  if (opts.noFog) m.useFog = false;
+  if (opts.transparent) { m.blendType = pc.BLEND_NORMAL; m.depthWrite = false; }
+  if (opts.opacity !== undefined) m.opacity = opts.opacity;
+  m.update();
+  return m;
+}
+
+function gradientTexture(device) {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0.0, '#4f88bd');
+  g.addColorStop(0.42, '#9fbdcd');
+  g.addColorStop(0.62, '#e3b98d');
+  g.addColorStop(0.80, '#f6d3a2');
+  g.addColorStop(1.0, '#e6b483');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 256);
+  const tex = new pc.Texture(device, {
+    width: 4, height: 256,
+    format: pc.PIXELFORMAT_SRGBA8,
+    mipmaps: true,
+    minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR,
+    magFilter: pc.FILTER_LINEAR,
+    addressU: pc.ADDRESS_CLAMP_TO_EDGE,
+    addressV: pc.ADDRESS_CLAMP_TO_EDGE
+  });
+  tex.setSource(c);
+  return tex;
+}
+
+function buildScene(app) {
+  const rand = rng(20261217);
+  const colliders = [];
+  const root = new pc.Entity('world');
+  app.root.addChild(root);
+
+  // ---------- sky ----------
+  const sky = new pc.Entity('sky');
+  sky.addComponent('model', { type: 'sphere', castShadows: false });
+  sky.model.material = unlit('#ffffff', { texture: gradientTexture(app.graphicsDevice), cullFront: true, noFog: true });
+  sky.setLocalScale(900, 900, 900);
+  app.root.addChild(sky);
+
+  // sun disc + clouds (flat colour, no fog)
+  const sun = new pc.Entity('sun');
+  sun.addComponent('model', { type: 'sphere', castShadows: false });
+  sun.model.material = unlit('#fff4cd', { noFog: true });
+  sun.setLocalPosition(-180, 120, -420);
+  sun.setLocalScale(34, 34, 34);
+  app.root.addChild(sun);
+
+  const cloudMat = unlit('#fdf3e2', { noFog: true, transparent: true, opacity: 0.9 });
+  [[-140, 86, -320, 46], [120, 104, -380, 60], [250, 70, -160, 40], [-260, 78, -60, 52]].forEach(([x, y, z, s]) => {
+    const cl = new pc.Entity('cloud');
+    cl.addComponent('model', { type: 'sphere', castShadows: false });
+    cl.model.material = cloudMat;
+    cl.setLocalPosition(x, y, z);
+    cl.setLocalScale(s, s * 0.42, s * 0.8);
+    app.root.addChild(cl);
+    for (let i = 0; i < 2; i++) {
+      const p = new pc.Entity('puff');
+      p.addComponent('model', { type: 'sphere', castShadows: false });
+      p.model.material = cloudMat;
+      p.setLocalPosition(x + (i ? 1 : -1) * s * 0.55, y - s * 0.06, z + s * 0.12);
+      p.setLocalScale(s * 0.7, s * 0.3, s * 0.55);
+      app.root.addChild(p);
+    }
+  });
+
+  // ---------- lighting ----------
+  app.scene.ambientLight = new pc.Color(0.44, 0.36, 0.28);
+  app.scene.fog.type = pc.FOG_LINEAR;
+  app.scene.fog.color = new pc.Color().fromString('#e8c49a');
+  app.scene.fog.start = 58;
+  app.scene.fog.end = 150;
+
+  const sunLight = new pc.Entity('sunLight');
+  sunLight.addComponent('light', {
+    type: 'directional',
+    color: new pc.Color().fromString('#fff0cf'),
+    intensity: 1.35,
+    castShadows: false
+  });
+  // directional light shines along the entity's -Y axis
+  sunLight.setLocalEulerAngles(38, 34, 0);
+  app.root.addChild(sunLight);
+
+  const fill = new pc.Entity('fillLight');
+  fill.addComponent('light', {
+    type: 'directional',
+    color: new pc.Color().fromString('#ffb47a'),
+    intensity: 0.45,
+    castShadows: false
+  });
+  fill.setLocalEulerAngles(-24, -140, 0);
+  app.root.addChild(fill);
+
+  // ---------- ground ----------
+  const ground = new pc.Entity('ground');
+  ground.addComponent('model', { type: 'plane', castShadows: false, receiveShadows: false });
+  ground.model.material = getMat('#d6ac79', 0.02);
+  ground.setLocalScale(240, 1, 240);
+  root.addChild(ground);
+
+  const plaza = new pc.Entity('plaza');
+  plaza.addComponent('model', { type: 'cylinder', castShadows: false });
+  plaza.model.material = getMat('#c99f6c', 0.02);
+  plaza.setLocalPosition(0, 0.01, 0);
+  plaza.setLocalScale(26, 0.04, 26);
+  root.addChild(plaza);
+
+  // ---------- huts ----------
+  function hut(x, z, rot) {
+    const g = new pc.Entity('hut');
+    g.setLocalPosition(x, 0, z);
+    g.setLocalEulerAngles(0, rot, 0);
+    part(g, 'cylinder', '#b9714a', { y: 1.35, sx: 4.7, sy: 2.7, sz: 4.7 });
+    part(g, 'cone', '#a9852f', { y: 3.65, sx: 6.3, sy: 2.3, sz: 6.3, ry: 12 });
+    part(g, 'box', '#3a2414', { y: 0.85, z: 2.42, sx: 1.05, sy: 1.7, sz: 0.3 });
+    part(g, 'box', '#9a8161', { x: 1.6, y: 0.06, z: 2.9, sx: 0.9, sy: 0.12, sz: 0.7 });
+    root.addChild(g);
+    colliders.push({ x, z, r: 2.7 });
+  }
+  hut(-11.5, -6.5, 28);
+  hut(-13.5, 4.5, 96);
+  hut(9.5, -9.5, -34);
+  hut(12.5, 2.5, 137);
+  hut(-5.5, 13.5, 178);
+  hut(7.0, 12.5, -126);
+
+  // ---------- well ----------
+  const well = new pc.Entity('well');
+  well.setLocalPosition(0.5, 0, -4.5);
+  part(well, 'cylinder', '#9d8464', { y: 0.5, sx: 3.2, sy: 1.0, sz: 3.2 });
+  part(well, 'cylinder', '#2f5d6b', { y: 0.82, sx: 2.5, sy: 0.1, sz: 2.5 });
+  part(well, 'box', '#6b4a2c', { x: -1.2, y: 1.4, sx: 0.16, sy: 2.4, sz: 0.16 });
+  part(well, 'box', '#6b4a2c', { x: 1.2, y: 1.4, sx: 0.16, sy: 2.4, sz: 0.16 });
+  part(well, 'box', '#6b4a2c', { y: 2.5, sx: 2.6, sy: 0.12, sz: 0.12 });
+  part(well, 'cone', '#9c7a33', { y: 3.0, sx: 3.8, sy: 0.9, sz: 3.8, ry: 45 });
+  root.addChild(well);
+  colliders.push({ x: 0.5, z: -4.5, r: 1.9 });
+
+  // ---------- temple on the rise ----------
+  const temple = new pc.Entity('temple');
+  temple.setLocalPosition(0, 0, -34);
+  const stone = '#dcc49c', stoneDark = '#c0a47a';
+  part(temple, 'box', stoneDark, { y: 0.7, sx: 16, sy: 1.4, sz: 16 });
+  part(temple, 'box', stone, { y: 2.2, sx: 12, sy: 1.6, sz: 12 });
+  part(temple, 'box', stoneDark, { y: 4.3, sx: 8.4, sy: 2.6, sz: 8.4 });
+  let w = 7.0, y = 5.8;
+  for (let i = 0; i < 5; i++) {
+    part(temple, 'box', stone, { y: y + 0.75, sx: w, sy: 1.5, sz: w });
+    y += 1.5; w *= 0.76;
+  }
+  part(temple, 'cone', '#e8a020', { y: y + 0.9, sx: 2.1, sy: 1.9, sz: 2.1 });
+  part(temple, 'box', '#4a3320', { y: 3.0, z: 6.1, sx: 2.4, sy: 3.2, sz: 0.5 });
+  part(temple, 'box', stoneDark, { y: 0.2, z: 7.4, sx: 6.0, sy: 0.4, sz: 1.6 });
+  part(temple, 'box', stone, { y: 0.6, z: 6.9, sx: 5.0, sy: 0.4, sz: 1.4 });
+  part(temple, 'cylinder', '#6b4a2c', { x: 3.2, y: y + 2.2, sx: 0.14, sy: 5.2, sz: 0.14 });
+  const flag = part(temple, 'box', '#e8621e', { x: 4.15, y: y + 4.1, sx: 1.9, sy: 1.1, sz: 0.06 });
+  root.addChild(temple);
+  colliders.push({ x: 0, z: -34, r: 8.6 });
+
+  // ---------- trees ----------
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + rand() * 0.3;
+    const r = 17 + rand() * 15;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.abs(x) < 12 && z < -18) continue;
+    const t = new pc.Entity('tree');
+    t.setLocalPosition(x, 0, z);
+    t.setLocalEulerAngles(0, rand() * 360, 0);
+    const h = 0.85 + rand() * 0.5;
+    part(t, 'cylinder', '#6d4a2a', { y: 1.1 * h, sx: 0.5, sy: 2.2 * h, sz: 0.5 });
+    part(t, 'cone', i % 2 ? '#4f7a3a' : '#608c42', { y: 2.9 * h, sx: 3.0, sy: 2.1, sz: 3.0 });
+    part(t, 'cone', '#608c42', { y: 4.0 * h, sx: 2.2, sy: 1.6, sz: 2.2 });
+    root.addChild(t);
+    colliders.push({ x, z, r: 0.7 });
+  }
+
+  // ---------- rocks ----------
+  for (let i = 0; i < 12; i++) {
+    const a = rand() * Math.PI * 2, r = 9 + rand() * 21;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x, z - 8) < 4) continue;
+    const rock = part(root, 'sphere', '#a99175', {
+      x, y: 0.25, z,
+      sx: 1.3 + rand(), sy: 0.8 + rand() * 0.7, sz: 1.3 + rand(),
+      rx: rand() * 30, ry: rand() * 360
+    });
+  }
+
+  // ---------- pots and hay ----------
+  for (let i = 0; i < 12; i++) {
+    const a = rand() * Math.PI * 2, r = 5 + rand() * 9;
+    const isHay = i % 3 === 0;
+    part(root, isHay ? 'cylinder' : 'cylinder', isHay ? '#c2a24e' : '#9c5b39', {
+      x: Math.cos(a) * r, y: isHay ? 0.4 : 0.28, z: Math.sin(a) * r,
+      sx: isHay ? 1.7 : 0.6, sy: isHay ? 0.8 : 0.55, sz: isHay ? 1.7 : 0.6,
+      ry: rand() * 360
+    });
+  }
+
+  // ---------- boundary posts ----------
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2;
+    const r = 30 + Math.sin(a * 3) * 1.5;
+    part(root, 'cylinder', '#7a5634', { x: Math.cos(a) * r, y: 0.75, z: Math.sin(a) * r, sx: 0.2, sy: 1.5, sz: 0.2 });
+  }
+
+  // ---------- distant hills ----------
+  [[-52, -84, 54], [34, -92, 66], [82, -44, 46], [-84, -30, 42]].forEach(([x, z, s]) => {
+    const h = new pc.Entity('hill');
+    h.addComponent('model', { type: 'cone', castShadows: false });
+    h.model.material = getMat('#b98f68', 0.02);
+    h.setLocalPosition(x, 0, z);
+    h.setLocalScale(s, s * 0.55, s);
+    root.addChild(h);
+  });
+
+  return { root, colliders, flag };
+}
+
+/* ---------------- actors ---------------- */
+// Low-poly people and effects for the prototype.
+
+
+
+function cloneMat(hex, gloss = 0.12) {
+  const m = getMat(hex, gloss).clone();
+  m.update();
+  return m;
+}
+
+function makeCharacter(cfg) {
+  const root = new pc.Entity('char');
+  const body = new pc.Entity('body');
+  root.addChild(body);
+
+  part(body, 'box', cfg.trim, { y: 0.78, sx: 0.62, sy: 0.55, sz: 0.44 });
+  const torso = part(body, 'box', cfg.cloth, { y: 1.34, sx: 0.66, sy: 0.62, sz: 0.42 });
+  torso.model.material = cloneMat(cfg.cloth);
+  part(body, 'box', cfg.sash, { y: 1.24, sx: 0.7, sy: 0.16, sz: 0.45, rz: 10 });
+  part(body, 'cylinder', cfg.skin, { y: 1.68, sx: 0.24, sy: 0.14, sz: 0.24 });
+  part(body, 'sphere', cfg.skin, { y: 1.9, s: 0.47 });
+  part(body, 'sphere', cfg.hair, { y: 1.97, sx: 0.49, sy: 0.34, sz: 0.49 });
+  if (cfg.turban) part(body, 'sphere', cfg.turban, { y: 2.03, sx: 0.56, sy: 0.36, sz: 0.56 });
+
+  function leg(side) {
+    const pivot = new pc.Entity('leg');
+    pivot.setLocalPosition(0.16 * side, 0.78, 0);
+    body.addChild(pivot);
+    part(pivot, 'box', cfg.trim, { y: -0.31, sx: 0.2, sy: 0.62, sz: 0.22 });
+    part(pivot, 'box', '#2b1c10', { y: -0.66, z: 0.05, sx: 0.22, sy: 0.13, sz: 0.3 });
+    return pivot;
+  }
+  const legL = leg(1), legR = leg(-1);
+
+  function arm(side) {
+    const pivot = new pc.Entity('arm');
+    pivot.setLocalPosition(0.42 * side, 1.58, 0);
+    body.addChild(pivot);
+    part(pivot, 'box', cfg.cloth, { y: -0.28, sx: 0.17, sy: 0.56, sz: 0.18 });
+    part(pivot, 'sphere', cfg.skin, { y: -0.58, s: 0.2 });
+    return pivot;
+  }
+  const armL = arm(1), armR = arm(-1);
+
+  if (cfg.weapon === 'sword') {
+    const w = new pc.Entity('sword');
+    w.setLocalPosition(0, -0.6, 0.02);
+    w.setLocalEulerAngles(28, 0, 0);
+    part(w, 'box', '#2b1c10', { y: 0.05, sx: 0.07, sy: 0.2, sz: 0.09 });
+    part(w, 'box', cfg.metal || '#d8d2c2', { y: 0.17, sx: 0.3, sy: 0.06, sz: 0.1 });
+    part(w, 'box', cfg.metal || '#d8d2c2', { y: 0.62, sx: 0.09, sy: 0.86, sz: 0.035 });
+    part(w, 'cone', cfg.metal || '#d8d2c2', { y: 1.13, sx: 0.12, sy: 0.18, sz: 0.05 });
+    armR.addChild(w);
+  } else if (cfg.weapon === 'club') {
+    const w = new pc.Entity('club');
+    w.setLocalPosition(0, -0.6, 0.02);
+    w.setLocalEulerAngles(28, 0, 0);
+    part(w, 'cylinder', '#6b4a2c', { y: 0.42, sx: 0.12, sy: 0.95, sz: 0.12 });
+    part(w, 'sphere', '#4a3320', { y: 0.92, s: 0.32 });
+    armR.addChild(w);
+  }
+
+  if (cfg.shield) {
+    part(armL, 'cylinder', '#8a5a2b', { y: -0.42, z: 0.06, sx: 0.68, sy: 0.07, sz: 0.68, rx: 90 });
+  }
+
+  const shadow = new pc.Entity('shadow');
+  shadow.addComponent('model', { type: 'plane', castShadows: false });
+  const sm = new pc.StandardMaterial();
+  sm.diffuse = new pc.Color(0.1, 0.07, 0.03);
+  sm.useLighting = false;
+  sm.useFog = false;
+  sm.blendType = pc.BLEND_NORMAL;
+  sm.depthWrite = false;
+  sm.opacity = 0.32;
+  sm.update();
+  shadow.model.material = sm;
+  shadow.setLocalPosition(0, 0.03, 0);
+  shadow.setLocalScale(1.15, 1, 1.15);
+  root.addChild(shadow);
+
+  return { root, body, torso, legL, legR, armL, armR };
+}
+
+function makeHealthBar(width = 1.2) {
+  const g = new pc.Entity('bar');
+  const bgMat = new pc.StandardMaterial();
+  bgMat.diffuse = new pc.Color(0.08, 0.06, 0.03);
+  bgMat.useLighting = false;
+  bgMat.useFog = false;
+  bgMat.update();
+  const bg = new pc.Entity('bg');
+  bg.addComponent('model', { type: 'box', castShadows: false });
+  bg.model.material = bgMat;
+  bg.setLocalScale(width, 0.13, 0.02);
+  g.addChild(bg);
+
+  const fillMat = new pc.StandardMaterial();
+  fillMat.diffuse = new pc.Color().fromString('#d8452a');
+  fillMat.useLighting = false;
+  fillMat.useFog = false;
+  fillMat.update();
+  const fill = new pc.Entity('fill');
+  fill.addComponent('model', { type: 'box', castShadows: false });
+  fill.model.material = fillMat;
+  fill.setLocalScale(width - 0.06, 0.075, 0.03);
+  g.addChild(fill);
+  g.fill = fill;
+  g.fillMat = fillMat;
+  g.barWidth = width - 0.06;
+  return g;
+}
+
+class Particles {
+  constructor(app) {
+    this.app = app;
+    this.items = [];
+  }
+  burst(pos, hex, count = 10, power = 4.5) {
+    for (let i = 0; i < count; i++) {
+      const e = new pc.Entity('p');
+      e.addComponent('model', { type: 'box', castShadows: false });
+      const m = new pc.StandardMaterial();
+      m.diffuse = new pc.Color().fromString(hex);
+      m.useLighting = false;
+      m.useFog = false;
+      m.blendType = pc.BLEND_NORMAL;
+      m.depthWrite = false;
+      m.opacity = 1;
+      m.update();
+      e.model.material = m;
+      e.setLocalScale(0.14, 0.14, 0.14);
+      e.setLocalPosition(pos.x, pos.y, pos.z);
+      this.app.root.addChild(e);
+      this.items.push({
+        e, m,
+        v: new pc.Vec3((Math.random() - 0.5) * power, Math.random() * power * 0.8 + 1.4, (Math.random() - 0.5) * power),
+        life: 0.8 + Math.random() * 0.4, max: 1.2
+      });
+    }
+  }
+  update(dt) {
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const p = this.items[i];
+      p.life -= dt;
+      p.v.y -= 13 * dt;
+      const pos = p.e.getLocalPosition();
+      p.e.setLocalPosition(pos.x + p.v.x * dt, Math.max(0.06, pos.y + p.v.y * dt), pos.z + p.v.z * dt);
+      if (pos.y <= 0.07) { p.v.x *= 0.6; p.v.z *= 0.6; p.v.y = Math.abs(p.v.y) * 0.3; }
+      p.e.rotateLocal(dt * 260, dt * 190, 0);
+      p.m.opacity = Math.max(0, Math.min(1, p.life / p.max));
+      p.m.update();
+      if (p.life <= 0) {
+        p.e.destroy();
+        this.items.splice(i, 1);
+      }
+    }
+  }
+}
+
+/* ---------------- game ---------------- */
+// BHARAT: Rise of Empires - playable prototype (PlayCanvas Engine, vertical slice)
+// Aryaveer, one village (Devgarh), three raiders, one quest.
+
+
+
+
+const $ = (id) => document.getElementById(id);
+const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const PARAMS = new URLSearchParams(location.search);
+
+const el = {
+  canvas: $('c'), hud: $('hud'), quest: $('quest'), questTitle: $('questTitle'),
+  questObj: $('questObj'), questCount: $('questCount'), hpfill: $('hpfill'),
+  banner: $('banner'), flash: $('flash'), joy: $('joy'), knob: $('knob'), atk: $('atk'),
+  title: $('title'), dead: $('dead'), loading: $('loading'), err: $('err'),
+  startBtn: $('startBtn'), againBtn: $('againBtn'), keyhint: $('keyhint')
+};
+
+if (IS_TOUCH) document.body.classList.add('touch');
+el.keyhint.innerHTML = IS_TOUCH
+  ? '<span>Left stick: move</span><span>Drag right: look</span><span>Strike: sword</span>'
+  : '<span>WASD / arrows: move</span><span>Drag: look</span><span>Space or click: strike</span><span>Shift: run</span>';
+
+// ---------------------------------------------------------------- engine
+let app;
+try {
+  app = new pc.Application(el.canvas, { graphicsDeviceOptions: { antialias: !IS_TOUCH, powerPreference: 'high-performance' } });
+  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+  app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.5 : 2);
+  app.start();
+} catch (e) {
+  el.err.style.display = 'flex';
+  el.err.textContent = 'This browser could not start WebGL, so the prototype cannot run here. Try Chrome on desktop or Android.';
+  el.loading.classList.add('hide');
+  throw e;
+}
+
+const scene = buildScene(app);
+const colliders = scene.colliders;
+const particles = new Particles(app);
+
+const camEnt = new pc.Entity('camera');
+camEnt.addComponent('camera', {
+  clearColor: new pc.Color().fromString('#e8c49a'),
+  farClip: 700,
+  nearClip: 0.1,
+  fov: 56
+});
+app.root.addChild(camEnt);
+
+// ---------------------------------------------------------------- audio (synthesised, no files)
+let actx = null, master = null;
+function initAudio() {
+  if (actx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  actx = new AC();
+  master = actx.createGain();
+  master.gain.value = 0.42;
+  master.connect(actx.destination);
+}
+function tone(freq, dur, type = 'sine', gain = 0.18, slide = 0) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, actx.currentTime);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), actx.currentTime + dur);
+  g.gain.setValueAtTime(gain, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0008, actx.currentTime + dur);
+  o.connect(g).connect(master);
+  o.start(); o.stop(actx.currentTime + dur + 0.02);
+}
+function noiseBurst(dur, freq, q, gain) {
+  if (!actx) return;
+  const len = Math.floor(actx.sampleRate * dur);
+  const buf = actx.createBuffer(1, len, actx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+  const g = actx.createGain(); g.gain.value = gain;
+  src.connect(bp).connect(g).connect(master);
+  src.start();
+}
+const sfx = {
+  swing: () => noiseBurst(0.16, 1900, 1.1, 0.22),
+  hit: () => { tone(150, 0.12, 'square', 0.16, 60); noiseBurst(0.1, 900, 0.9, 0.25); },
+  hurt: () => tone(220, 0.18, 'sawtooth', 0.14, 90),
+  die: () => { tone(300, 0.35, 'triangle', 0.16, 70); noiseBurst(0.25, 500, 0.7, 0.18); },
+  quest: () => { tone(523, 0.35, 'sine', 0.16); setTimeout(() => tone(784, 0.5, 'sine', 0.14), 180); setTimeout(() => tone(1046, 0.7, 'sine', 0.1), 360); },
+  start: () => tone(392, 0.5, 'sine', 0.12, 523)
+};
+
+// ---------------------------------------------------------------- actors
+const HERO = {
+  cloth: '#d9772e', trim: '#f0e0c0', skin: '#b5764a', hair: '#241a12',
+  sash: '#e8621e', metal: '#d8d2c2', weapon: 'sword', shield: true
+};
+const hero = makeCharacter(HERO);
+app.root.addChild(hero.root);
+
+const player = {
+  x: 0, z: 8, yaw: Math.PI, hp: 100, maxHp: 100,
+  atkTime: 0, hitApplied: false, dead: false, walkPhase: 0, speed: 5.2, hurtT: 0
+};
+
+const ENEMY_SPAWNS = [
+  { x: -13, z: -11, yaw: 30 },
+  { x: 14, z: -4, yaw: -70 },
+  { x: 2, z: -19, yaw: 140 }
+];
+let enemies = [];
+
+function spawnEnemies() {
+  enemies.forEach((e) => { e.root.destroy(); });
+  enemies = ENEMY_SPAWNS.map((s, i) => {
+    const parts = makeCharacter({
+      cloth: '#7a5a44', trim: '#4a3a2c', skin: '#a06a42', hair: '#241610',
+      sash: '#8e2318', metal: '#8d8b86', weapon: 'club', turban: '#7a2a1c'
+    });
+    parts.root.setPosition(s.x, 0, s.z);
+    parts.root.setLocalEulerAngles(0, s.yaw, 0);
+    app.root.addChild(parts.root);
+    const bar = makeHealthBar(1.25);
+    app.root.addChild(bar);
+    return {
+      id: i, root: parts.root, parts, bar,
+      x: s.x, z: s.z, yaw: s.yaw, hp: 100, maxHp: 100,
+      dead: false, deadT: 0, atkCd: 0.8 + i * 0.5, windup: 0,
+      aggro: false, walkPhase: Math.random() * 6, hurtT: 0
+    };
+  });
+}
+spawnEnemies();
+
+const G = {
+  running: false, over: false, questDone: false, kills: 0, need: 3,
+  bannerTimer: 0, firstAggro: false
+};
+
+// ---------------------------------------------------------------- camera rig
+const cam = { yaw: 0, pitch: 0.34, dist: 8.6 };
+const camTarget = new pc.Vec3(0, 1.5, 8);
+const camWant = new pc.Vec3();
+
+function updateCamera(dt) {
+  const k = Math.min(1, dt * 7);
+  camTarget.x += (player.x - camTarget.x) * k;
+  camTarget.z += (player.z - camTarget.z) * k;
+  camTarget.y += (1.5 - camTarget.y) * k;
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  camWant.set(
+    camTarget.x + Math.sin(cam.yaw) * cp * cam.dist,
+    Math.max(1.1, camTarget.y + sp * cam.dist),
+    camTarget.z + Math.cos(cam.yaw) * cp * cam.dist
+  );
+  const p = camEnt.getPosition();
+  const s = Math.min(1, dt * 8);
+  camEnt.setPosition(p.x + (camWant.x - p.x) * s, p.y + (camWant.y - p.y) * s, p.z + (camWant.z - p.z) * s);
+  camEnt.lookAt(camTarget);
+}
+
+// ---------------------------------------------------------------- input
+const keys = new Set();
+const touchMove = { x: 0, y: 0 };
+const drag = { active: false, id: null, x: 0, y: 0, moved: 0, t: 0 };
+
+window.addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  keys.add(e.code);
+  if (e.code === 'Space') doAttack();
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+
+el.canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') return;
+  drag.active = true; drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
+  drag.moved = 0; drag.t = performance.now();
+  try { el.canvas.setPointerCapture(e.pointerId); } catch (_) {}
+});
+el.canvas.addEventListener('pointermove', (e) => {
+  if (!drag.active || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.moved += Math.abs(dx) + Math.abs(dy);
+  cam.yaw -= dx * 0.005;
+  cam.pitch = Math.min(1.05, Math.max(0.05, cam.pitch + dy * 0.004));
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+el.canvas.addEventListener('pointerup', (e) => {
+  if (!drag.active || e.pointerId !== drag.id) return;
+  drag.active = false;
+  if (drag.moved < 8 && performance.now() - drag.t < 300) doAttack();
+});
+el.canvas.addEventListener('pointercancel', () => { drag.active = false; });
+el.canvas.addEventListener('wheel', (e) => {
+  cam.dist = Math.min(13, Math.max(4.5, cam.dist + Math.sign(e.deltaY) * 0.7));
+}, { passive: true });
+
+const lookTouch = { id: null, x: 0, y: 0 };
+el.canvas.addEventListener('touchstart', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.clientX < window.innerWidth * 0.45) continue;
+    if (lookTouch.id === null) { lookTouch.id = t.identifier; lookTouch.x = t.clientX; lookTouch.y = t.clientY; }
+  }
+}, { passive: true });
+el.canvas.addEventListener('touchmove', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier !== lookTouch.id) continue;
+    cam.yaw -= (t.clientX - lookTouch.x) * 0.006;
+    cam.pitch = Math.min(1.05, Math.max(0.05, cam.pitch + (t.clientY - lookTouch.y) * 0.005));
+    lookTouch.x = t.clientX; lookTouch.y = t.clientY;
+  }
+}, { passive: true });
+const endLook = (e) => {
+  for (const t of e.changedTouches) if (t.identifier === lookTouch.id) lookTouch.id = null;
+};
+el.canvas.addEventListener('touchend', endLook, { passive: true });
+el.canvas.addEventListener('touchcancel', endLook, { passive: true });
+
+const joy = { id: null, baseX: 0, baseY: 0 };
+function joyStart(e) {
+  const r = el.joy.getBoundingClientRect();
+  joy.id = e.pointerId;
+  joy.baseX = r.left + r.width / 2;
+  joy.baseY = r.top + r.height / 2;
+  try { el.joy.setPointerCapture(e.pointerId); } catch (_) {}
+  joyMove(e);
+  e.preventDefault();
+}
+function joyMove(e) {
+  if (joy.id !== e.pointerId) return;
+  const dx = e.clientX - joy.baseX, dy = e.clientY - joy.baseY;
+  const max = 52, len = Math.hypot(dx, dy) || 1, clamped = Math.min(len, max);
+  const nx = (dx / len) * clamped, ny = (dy / len) * clamped;
+  el.knob.style.transform = `translate(${nx}px, ${ny}px)`;
+  touchMove.x = nx / max;
+  touchMove.y = -ny / max;
+  e.preventDefault();
+}
+function joyEnd(e) {
+  if (joy.id !== e.pointerId) return;
+  joy.id = null;
+  touchMove.x = 0; touchMove.y = 0;
+  el.knob.style.transform = 'translate(0,0)';
+}
+el.joy.addEventListener('pointerdown', joyStart);
+el.joy.addEventListener('pointermove', joyMove);
+el.joy.addEventListener('pointerup', joyEnd);
+el.joy.addEventListener('pointercancel', joyEnd);
+el.atk.addEventListener('pointerdown', (e) => { e.preventDefault(); el.atk.classList.add('down'); doAttack(); });
+el.atk.addEventListener('pointerup', () => el.atk.classList.remove('down'));
+el.atk.addEventListener('pointercancel', () => el.atk.classList.remove('down'));
+
+// ---------------------------------------------------------------- HUD helpers
+function showBanner(html, gold, ms = 2600) {
+  el.banner.innerHTML = html;
+  el.banner.classList.toggle('gold', !!gold);
+  el.banner.classList.add('show');
+  clearTimeout(G.bannerTimer);
+  G.bannerTimer = setTimeout(() => el.banner.classList.remove('show'), ms);
+}
+function updateHud() {
+  el.questCount.textContent = G.questDone ? 'Quest complete' : `Raiders defeated ${G.kills} / ${G.need}`;
+  el.hpfill.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+}
+
+// ---------------------------------------------------------------- combat
+function collide(px, pz, radius = 0.45) {
+  let x = px, z = pz;
+  for (const c of colliders) {
+    const dx = x - c.x, dz = z - c.z;
+    const d = Math.hypot(dx, dz);
+    const min = c.r + radius;
+    if (d < min && d > 0.0001) {
+      x = c.x + (dx / d) * min;
+      z = c.z + (dz / d) * min;
+    }
+  }
+  const r = Math.hypot(x, z);
+  if (r > 32) { x *= 32 / r; z *= 32 / r; }
+  return { x, z };
+}
+
+function doAttack() {
+  if (!G.running || G.over || player.dead || player.atkTime > 0) return;
+  player.atkTime = 0.46;
+  player.hitApplied = false;
+  sfx.swing();
+}
+
+function applySwordHit() {
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  let landed = false;
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const dx = e.x - player.x, dz = e.z - player.z;
+    const dist = Math.hypot(dx, dz) || 1;
+    if (dist > 2.9) continue;
+    if ((dx / dist) * fx + (dz / dist) * fz < 0.3) continue;
+    landed = true;
+    damageEnemy(e, 34, dx / dist, dz / dist);
+  }
+  if (landed) sfx.hit();
+}
+
+function damageEnemy(e, dmg, nx, nz) {
+  if (e.dead) return;
+  e.hp -= dmg;
+  e.hurtT = 0.16;
+  e.x += nx * 0.55;
+  e.z += nz * 0.55;
+  e.aggro = true;
+  particles.burst(new pc.Vec3(e.x, 1.3, e.z), '#d8452a', 6, 3);
+  if (e.hp <= 0) killEnemy(e);
+  updateHud();
+}
+
+function killEnemy(e) {
+  e.dead = true; e.deadT = 0; e.hp = 0;
+  e.bar.enabled = false;
+  particles.burst(new pc.Vec3(e.x, 1.1, e.z), '#6b4a2c', 12, 5);
+  sfx.die();
+  G.kills++;
+  updateHud();
+  if (G.kills >= G.need && !G.questDone) completeQuest();
+}
+
+function completeQuest() {
+  G.questDone = true;
+  el.quest.classList.add('done');
+  el.questTitle.textContent = 'Devgarh is safe';
+  el.questObj.textContent = 'The last raider is down. The well is quiet again, and the temple bells ring over Devgarh.';
+  updateHud();
+  sfx.quest();
+  showBanner('Quest complete<small>Devgarh is safe. The prototype ends here.</small>', true, 5200);
+}
+
+function hurtPlayer(dmg) {
+  if (player.dead || G.over) return;
+  player.hp -= dmg;
+  player.hurtT = 0.25;
+  el.flash.classList.add('hit');
+  setTimeout(() => el.flash.classList.remove('hit'), 90);
+  sfx.hurt();
+  updateHud();
+  if (player.hp <= 0) {
+    player.hp = 0;
+    player.dead = true;
+    G.over = true;
+    el.dead.classList.remove('hide');
+  }
+}
+
+// ---------------------------------------------------------------- update
+const TORSO_HERO = new pc.Color().fromString(HERO.cloth);
+const TORSO_HIT = new pc.Color().fromString('#ff9a72');
+const TORSO_ENEMY = new pc.Color().fromString('#7a5a44');
+const TORSO_ENEMY_HIT = new pc.Color().fromString('#ffddcc');
+
+function setTorso(mat, color) {
+  mat.diffuse = color;
+  mat.update();
+}
+
+function updatePlayer(dt) {
+  let ix = 0, iy = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) iy += 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) iy -= 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+  if (Math.abs(touchMove.x) > 0.05 || Math.abs(touchMove.y) > 0.05) { ix += touchMove.x; iy += touchMove.y; }
+
+  const mag = Math.hypot(ix, iy);
+  if (mag > 1) { ix /= mag; iy /= mag; }
+
+  const fwdX = -Math.sin(cam.yaw), fwdZ = -Math.cos(cam.yaw);
+  const rightX = -fwdZ, rightZ = fwdX;
+  const mx = fwdX * iy + rightX * ix;
+  const mz = fwdZ * iy + rightZ * ix;
+  const moving = Math.hypot(mx, mz) > 0.05;
+  const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const speed = player.speed * (sprint ? 1.5 : 1);
+
+  if (moving) {
+    const len = Math.hypot(mx, mz);
+    const nx = mx / len, nz = mz / len;
+    const solved = collide(player.x + nx * speed * dt, player.z + nz * speed * dt);
+    player.x = solved.x; player.z = solved.z;
+    const targetYaw = Math.atan2(nx, nz);
+    let d = targetYaw - player.yaw;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    player.yaw += d * Math.min(1, dt * 14);
+    player.walkPhase += dt * (sprint ? 13 : 9.5);
+  } else {
+    player.walkPhase += dt * 2.2;
+  }
+
+  const swing = Math.sin(player.walkPhase);
+  const amp = moving ? 0.62 : 0.06;
+  hero.legL.setLocalEulerAngles(swing * amp * 57.3, 0, 0);
+  hero.legR.setLocalEulerAngles(-swing * amp * 57.3, 0, 0);
+  hero.armL.setLocalEulerAngles(-swing * amp * 40, 0, 0);
+  hero.body.setLocalPosition(0, moving ? Math.abs(Math.cos(player.walkPhase)) * 0.05 : Math.sin(player.walkPhase) * 0.02, 0);
+
+  if (player.atkTime > 0) {
+    player.atkTime -= dt;
+    const t = 1 - Math.max(0, player.atkTime) / 0.46;
+    let rot;
+    if (t < 0.3) rot = -1.5 * (t / 0.3);
+    else rot = -1.5 + 3.6 * Math.min(1, (t - 0.3) / 0.4);
+    hero.armR.setLocalEulerAngles(rot * 57.3, 0, (-0.25 + 0.5 * Math.min(1, t)) * 57.3);
+    if (!player.hitApplied && t > 0.42) { player.hitApplied = true; applySwordHit(); }
+    if (player.atkTime <= 0) {
+      player.atkTime = 0;
+      hero.armR.setLocalEulerAngles(0, 0, 0);
+    }
+  } else {
+    hero.armR.setLocalEulerAngles(-0.12 * 57.3 - swing * amp * 17, 0, -0.08 * 57.3);
+  }
+
+  hero.root.setPosition(player.x, 0, player.z);
+  hero.root.setLocalEulerAngles(0, player.yaw * 57.2958, 0);
+
+  if (player.hurtT > 0) {
+    player.hurtT -= dt;
+    setTorso(hero.torso.model.material, TORSO_HIT);
+  } else {
+    setTorso(hero.torso.model.material, TORSO_HERO);
+  }
+}
+
+const camPos = new pc.Vec3();
+
+function updateEnemies(dt) {
+  camPos.copy(camEnt.getPosition());
+  for (const e of enemies) {
+    if (e.dead) {
+      e.deadT += dt;
+      const fall = Math.min(1, e.deadT / 0.5);
+      e.root.setLocalEulerAngles(-90 * fall, e.yaw, 0);
+      if (e.deadT > 1.3) e.root.setPosition(e.x, -Math.min(1.2, (e.deadT - 1.3) * 0.8), e.z);
+      if (e.deadT > 2.6) e.root.enabled = false;
+      continue;
+    }
+    const dx = player.x - e.x, dz = player.z - e.z;
+    const dist = Math.hypot(dx, dz);
+
+    if (!e.aggro && dist < 20 && G.running) {
+      e.aggro = true;
+      if (!G.firstAggro) {
+        G.firstAggro = true;
+        showBanner('Raiders in Devgarh<small>Strike them down</small>', false, 2400);
+      }
+    }
+
+    if (e.hurtT > 0) {
+      e.hurtT -= dt;
+      setTorso(e.parts.torso.model.material, TORSO_ENEMY_HIT);
+    } else {
+      setTorso(e.parts.torso.model.material, TORSO_ENEMY);
+    }
+
+    if (e.aggro && !player.dead) {
+      const speed = 3.15;
+      if (dist > 1.85) {
+        const nx = dx / (dist || 1), nz = dz / (dist || 1);
+        const solved = collide(e.x + nx * speed * dt, e.z + nz * speed * dt, 0.42);
+        e.x = solved.x; e.z = solved.z;
+        e.walkPhase += dt * 8.5;
+        const swing = Math.sin(e.walkPhase);
+        e.parts.legL.setLocalEulerAngles(swing * 31, 0, 0);
+        e.parts.legR.setLocalEulerAngles(-swing * 31, 0, 0);
+        e.parts.armL.setLocalEulerAngles(-swing * 20, 0, 0);
+        e.parts.body.setLocalPosition(0, Math.abs(Math.cos(e.walkPhase)) * 0.04, 0);
+      }
+      const ty = Math.atan2(dx, dz);
+      let d = ty - e.yaw;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      e.yaw += d * Math.min(1, dt * 9);
+
+      e.atkCd -= dt;
+      if (e.windup > 0) {
+        e.windup -= dt;
+        e.parts.armR.setLocalEulerAngles((-1.6 + (0.45 - e.windup) * 3.4) * 57.3, 0, 0);
+        if (e.windup <= 0) {
+          e.parts.armR.setLocalEulerAngles(11, 0, 0);
+          if (dist < 2.5 && !player.dead) hurtPlayer(12);
+        }
+      } else if (e.atkCd <= 0 && dist < 2.3) {
+        e.windup = 0.45;
+        e.atkCd = 1.9;
+      } else {
+        const cur = e.parts.armR.getLocalEulerAngles();
+        e.parts.armR.setLocalEulerAngles(cur.x + (-11 - cur.x) * Math.min(1, dt * 6), 0, 0);
+      }
+    }
+
+    e.root.setPosition(e.x, 0, e.z);
+    e.root.setLocalEulerAngles(0, e.yaw * 57.2958, 0);
+
+    // billboard health bar
+    const frac = Math.max(0, e.hp / e.maxHp);
+    e.bar.setPosition(e.x, 2.5, e.z);
+    e.bar.lookAt(camPos);
+    e.bar.fill.setLocalScale(e.bar.barWidth * frac, 0.075, 0.03);
+    e.bar.fill.setLocalPosition(-(e.bar.barWidth * (1 - frac)) / 2, 0, 0.01);
+    e.bar.fillMat.diffuse = frac > 0.5 ? new pc.Color().fromString('#d8452a') : new pc.Color().fromString('#e8a020');
+    e.bar.fillMat.update();
+  }
+}
+
+// ---------------------------------------------------------------- lifecycle
+function startGame() {
+  initAudio();
+  sfx.start();
+  el.title.classList.add('hide');
+  el.dead.classList.add('hide');
+  el.hud.classList.add('on');
+  G.running = true;
+  G.over = false;
+  player.dead = false;
+  setTimeout(() => showBanner('Defend Devgarh<small>Three raiders at the village edge</small>', false, 2800), 500);
+}
+
+function resetGame() {
+  player.x = 0; player.z = 8; player.yaw = Math.PI;
+  player.hp = player.maxHp; player.dead = false; player.atkTime = 0;
+  hero.body.setLocalEulerAngles(0, 0, 0);
+  hero.root.setLocalEulerAngles(0, player.yaw * 57.2958, 0);
+  hero.root.enabled = true;
+  G.kills = 0; G.questDone = false; G.over = false; G.firstAggro = false;
+  el.quest.classList.remove('done');
+  el.questTitle.textContent = 'Drive the raiders out of Devgarh';
+  el.questObj.textContent = 'The village well is quiet. Three raiders prowl the edge of Devgarh. Strike them down and the village is safe.';
+  spawnEnemies();
+  updateHud();
+}
+
+el.startBtn.addEventListener('click', startGame);
+el.againBtn.addEventListener('click', () => { resetGame(); startGame(); });
+
+// dt is clamped so a stalled tab cannot teleport the hero; the automated browser
+// check runs at low frame rates on software rendering and asks for a looser clamp.
+const DT_MAX = PARAMS.get('test') === '1' ? 0.2 : 0.05;
+
+app.on('update', (rawDt) => {
+  const dt = Math.min(DT_MAX, rawDt);
+  if (G.running && !G.over) {
+    updatePlayer(dt);
+    updateEnemies(dt);
+  } else {
+    if (!G.over) {
+      player.walkPhase += dt * 1.6;
+      hero.body.setLocalPosition(0, Math.sin(player.walkPhase) * 0.02, 0);
+      hero.root.setPosition(player.x, 0, player.z);
+      hero.root.setLocalEulerAngles(0, player.yaw * 57.2958, 0);
+    } else {
+      const cur = hero.body.getLocalEulerAngles();
+      hero.body.setLocalEulerAngles(Math.min(90, cur.x + dt * 160), 0, 0);
+    }
+  }
+  particles.update(dt);
+  updateCamera(dt);
+});
+
+updateHud();
+el.loading.classList.add('hide');
+
+// hook for the automated browser check
+window.__BHARAT = { app, G, player, enemies, cam, doAttack, startGame, resetGame, hero, pc };
+if (PARAMS.get('auto') === '1') setTimeout(startGame, 150);
+})();</script>
+</body>
+</html>
