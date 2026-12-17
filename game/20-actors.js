@@ -12,7 +12,7 @@
     death: 'HumanArmature|Death'
   };
   // weapon sits in the right palm; tune here if the grip looks wrong
-  const WEAPON_OFFSET = { x: 0, y: 0, z: 0, rx: -90, ry: 0, rz: 0 };
+  const WEAPON_OFFSET = { x: 0, y: 0, z: 0.02, rx: 0, ry: 0, rz: 0 };
 
   B.actors = [];
 
