@@ -48,31 +48,25 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=5';
+  const VER = '?v=6';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
-  // textures are fetched as blobs, one at a time, with backoff: a single dropped
-  // request must never stop the village from loading on a weak phone connection
-  async function img(url, tries) {
+  // plain <img> loads with backoff: the first seconds after page load are the
+  // busiest, and a single dropped request must not stop the village loading
+  function img(url, tries) {
     tries = tries || 0;
-    const u = BASE + url + VER + (tries ? '&r=' + tries : '');
-    try {
-      const r = await fetch(u, { cache: 'force-cache' });
-      if (!r.ok) throw new Error('http ' + r.status);
-      const blob = await r.blob();
-      const burl = URL.createObjectURL(blob);
-      return await new Promise((res, rej) => {
-        const im = new Image();
-        im.onload = () => { URL.revokeObjectURL(burl); res(im); };
-        im.onerror = () => { URL.revokeObjectURL(burl); rej(new Error('decode ' + url)); };
-        im.src = burl;
-      });
-    } catch (e) {
-      if (tries < 4) {
-        await new Promise((r2) => setTimeout(r2, 350 * (tries + 1)));
-        return img(url, tries + 1);
-      }
-      throw new Error('image ' + url);
-    }
+    return new Promise((res, rej) => {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => res(im);
+      im.onerror = () => {
+        if (tries < 4) {
+          setTimeout(() => res(img(url, tries + 1)), 700 * (tries + 1));
+          return;
+        }
+        rej(new Error('image ' + url));
+      };
+      im.src = BASE + url + VER + (tries ? '&r=' + tries : '');
+    });
   }
 
   function tex(image, srgb) {
@@ -121,6 +115,9 @@ window.B = {};
   }
 
   B.loadAll = async function (onProgress) {
+    if (document.readyState !== 'complete') {
+      await new Promise((r) => window.addEventListener('load', r, { once: true }));
+    }
     const total = SETS.length * 3 + MODELS.length + 1;
     let done = 0;
     const tick = () => { done++; if (onProgress) onProgress(done / total); };

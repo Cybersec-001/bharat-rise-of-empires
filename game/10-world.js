@@ -169,14 +169,13 @@
     gm.diffuse = new pc.Color().fromString('#d9c19a');
     gm.metalness = 0.0;
     gm.gloss = 0.12;
-    gm.diffuseMap = B.tex.ground.color;
-    gm.diffuseMapTiling = new pc.Vec2(26, 26);
-    gm.normalMap = B.tex.ground.normal;
-    gm.normalMapTiling = new pc.Vec2(26, 26);
-    gm.bumpiness = 1.1;
-    gm.glossMap = B.tex.ground.gloss;
-    gm.glossMapTiling = new pc.Vec2(26, 26);
-    gm.glossInvert = true;
+    const gt = B.tex.ground;
+    if (gt) {
+      gm.diffuseMap = gt.color;
+      gm.diffuseMapTiling = new pc.Vec2(26, 26);
+      if (gt.normal) { gm.normalMap = gt.normal; gm.normalMapTiling = new pc.Vec2(26, 26); gm.bumpiness = 1.1; }
+      if (gt.gloss) { gm.glossMap = gt.gloss; gm.glossMapTiling = new pc.Vec2(26, 26); gm.glossInvert = true; }
+    }
     gm.useSkybox = true;
     gm.update();
     ground.model.material = gm;
@@ -197,13 +196,13 @@
     const pm = new pc.StandardMaterial();
     pm.useMetalness = true; pm.metalness = 0; pm.gloss = 0.1;
     pm.diffuse = new pc.Color().fromString('#c8ab84');
-    pm.diffuseMap = B.tex.stone.color;
-    pm.diffuseMapTiling = new pc.Vec2(9, 9);
-    pm.normalMap = B.tex.stone.normal;
-    pm.normalMapTiling = new pc.Vec2(9, 9);
-    pm.bumpiness = 0.8;
-    pm.glossMap = B.tex.stone.gloss;
-    pm.glossInvert = true;
+    const st = B.tex.stone;
+    if (st) {
+      pm.diffuseMap = st.color;
+      pm.diffuseMapTiling = new pc.Vec2(9, 9);
+      if (st.normal) { pm.normalMap = st.normal; pm.normalMapTiling = new pc.Vec2(9, 9); pm.bumpiness = 0.8; }
+      if (st.gloss) { pm.glossMap = st.gloss; pm.glossInvert = true; }
+    }
     pm.useSkybox = true;
     pm.update();
     plaza.model.material = pm;
