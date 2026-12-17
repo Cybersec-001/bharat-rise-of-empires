@@ -307,6 +307,9 @@
     #dlg .say{font-size:12.5px;}
   }
 
+  #fade{position:fixed;inset:0;background:#0b0703;opacity:0;pointer-events:none;transition:opacity .22s ease;z-index:15;}
+  #fade.on{opacity:1;}
+
   /* ---------- loading progress ---------- */
   #loading{flex-direction:column;gap:14px;}
   #loadwrap{width:min(56vw,240px);height:2px;background:rgba(246,231,200,.16);overflow:hidden;border-radius:2px;}
@@ -381,6 +384,7 @@
   <div id="loadpct">0%</div>
 </div>
 <div id="err"></div>
+<div id="fade"></div>
 
 <script src="./playcanvas.min.js"></script>
 <script>
@@ -388,12 +392,13 @@ if (!window.pc) {
   document.write('<script src="https://cdn.jsdelivr.net/npm/playcanvas@2.24.4/build/playcanvas.min.js"><\/script>');
 }
 </script>
-<script src="./game/00-core.js?v=15"></script>
-<script src="./game/10-world.js?v=15"></script>
-<script src="./game/20-actors.js?v=15"></script>
-<script src="./game/30-game.js?v=15"></script>
-<script src="./game/25-content.js?v=15"></script>
-<script src="./game/28-progress.js?v=15"></script>
-<script src="./game/40-boot.js?v=15"></script>
+<script src="./game/00-core.js?v=16"></script>
+<script src="./game/10-world.js?v=16"></script>
+<script src="./game/20-actors.js?v=16"></script>
+<script src="./game/30-game.js?v=16"></script>
+<script src="./game/25-content.js?v=16"></script>
+<script src="./game/28-progress.js?v=16"></script>
+<script src="./game/29-doors.js?v=16"></script>
+<script src="./game/40-boot.js?v=16"></script>
 </body>
 </html>
