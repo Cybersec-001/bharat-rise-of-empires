@@ -950,17 +950,30 @@
 
   /* ---------------------------------------------------------- quality */
   const perf = B.perf = { fps: 0, frames: 0, acc: 0, level: 0, samples: 0 };
+  const BASE_PR = Math.min(window.devicePixelRatio || 1, B.MOBILE ? 1.3 : 1.8);
+
+  // one place that owns every quality step, so a struggling phone degrades in a known order
+  B.applyQuality = function (level) {
+    perf.level = level;
+    if (B.post) {
+      B.post.ssao.enabled = !B.MOBILE && level < 1;
+      B.post.bloom.enabled = level < 3;
+    }
+    app.graphicsDevice.maxPixelRatio = level >= 2 ? Math.min(BASE_PR, 1.0) : BASE_PR;
+    if (level >= 4 && B.decoEntities) {
+      // trees, bushes and rocks stop casting shadows: the shadow pass is the expensive half
+      for (const e of B.decoEntities) B.walk(e, (n) => { if (n.model) n.model.castShadows = false; });
+    }
+    if (level >= 5 && B.sun && B.sun.light) B.sun.light.shadowResolution = 512;
+    return level;
+  };
+
   function adapt(dt) {
     perf.acc += dt; perf.frames++;
     if (perf.frames >= 45) {
       perf.fps = Math.round(perf.frames / perf.acc);
       perf.samples++;
-      if (perf.fps < 42 && perf.level < 3) {
-        perf.level++;
-        if (perf.level === 1 && B.post) B.post.ssao.enabled = false;
-        else if (perf.level === 2) app.graphicsDevice.maxPixelRatio = Math.min(app.graphicsDevice.maxPixelRatio, 1.0);
-        else if (perf.level === 3 && B.post) B.post.bloom.enabled = false;
-      }
+      if (perf.fps < 42 && perf.level < 5) B.applyQuality(perf.level + 1);
       perf.frames = 0; perf.acc = 0;
     }
   }

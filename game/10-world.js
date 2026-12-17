@@ -309,7 +309,9 @@
       add('path_straight', { x: 0, y: 0.05, z: 11 + i * 2.1, height: 2.0, fit: 'max', rotY: 0, cast: false }, 0);
     }
 
-    // trees, bushes, rocks
+    // trees, bushes, rocks: the cheap decorative layer quality can switch off
+    const deco = [];
+    B.decoEntities = deco;
     const TREES = B.MOBILE ? 12 : 22;
     for (let i = 0; i < TREES; i++) {
       const a = (i / TREES) * Math.PI * 2 + rand() * 0.24;
@@ -317,20 +319,23 @@
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (Math.abs(x) < 9 && z < -22) continue;
       const kind = i % 3 === 0 ? 'tree4' : (i % 3 === 1 ? 'tree2' : 'tree1');
-      add(kind, { x: x, z: z, height: 5.5 + rand() * 4.5, rotY: rand() * 360 }, 0.85);
+      const t = add(kind, { x: x, z: z, height: 5.5 + rand() * 4.5, rotY: rand() * 360 }, 0.85);
+      if (t) deco.push(t);
     }
     const CLUTTER = B.MOBILE ? 12 : 26;
     for (let i = 0; i < CLUTTER; i++) {
       const a = rand() * Math.PI * 2, r = 11 + rand() * 17;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      add(i % 2 ? 'bush1' : 'grass1', { x: x, z: z, height: i % 2 ? 1.1 + rand() * 0.6 : 0.45 + rand() * 0.3, rotY: rand() * 360, cast: false }, 0);
+      const c = add(i % 2 ? 'bush1' : 'grass1', { x: x, z: z, height: i % 2 ? 1.1 + rand() * 0.6 : 0.45 + rand() * 0.3, rotY: rand() * 360, cast: false }, 0);
+      if (c) deco.push(c);
     }
     const ROCKS = B.MOBILE ? 8 : 14;
     for (let i = 0; i < ROCKS; i++) {
       const a = rand() * Math.PI * 2, r = 8 + rand() * 22;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (Math.hypot(x, z) < 6) continue;
-      add(i % 2 ? 'rock_2' : 'rock1', { x: x, z: z, height: 0.7 + rand() * 1.1, rotY: rand() * 360 }, 0.8);
+      const r2 = add(i % 2 ? 'rock_2' : 'rock1', { x: x, z: z, height: 0.7 + rand() * 1.1, rotY: rand() * 360 }, 0.8);
+      if (r2) deco.push(r2);
     }
 
     return { root: root, colliders: colliders };

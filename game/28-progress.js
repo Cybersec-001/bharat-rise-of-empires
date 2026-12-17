@@ -328,7 +328,7 @@
   function buildScenery() {
     const rand = B.rng(9911);
     const root = new pc.Entity('detail');
-    app.root.addChild(root);
+    (B.worldRoot || app.root).addChild(root);
     const put = (name, x, z, h, rot, r) => {
       const e = B.spawn(name, { x: x, z: z, height: h, rotY: rot });
       if (!e) return;
