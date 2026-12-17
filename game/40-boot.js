@@ -46,6 +46,7 @@
         hero: B.hero, doAttack: B.doAttack, startGame: B.startGame, resetGame: B.resetGame,
         stats: B.stats, play: B.play, B: B
       };
+      setTimeout(() => B.repairTextures(0), 1500);
       if (B.PARAMS.get('auto') === '1') setTimeout(B.startGame, 250);
       console.log('BHARAT ready', JSON.stringify(B.stats()));
     } catch (e) {

@@ -48,7 +48,7 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=6';
+  const VER = '?v=7';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
   // plain <img> loads with backoff: the first seconds after page load are the
   // busiest, and a single dropped request must not stop the village loading
@@ -59,8 +59,8 @@ window.B = {};
       im.crossOrigin = 'anonymous';
       im.onload = () => res(im);
       im.onerror = () => {
-        if (tries < 4) {
-          setTimeout(() => res(img(url, tries + 1)), 700 * (tries + 1));
+        if (tries < 2) {
+          setTimeout(() => res(img(url, tries + 1)), 300 * (tries + 1));
           return;
         }
         rej(new Error('image ' + url));
@@ -220,6 +220,30 @@ window.B = {};
     m.update();
     return m;
   }
+  // if a texture set could not be fetched during boot, keep trying quietly in the
+  // background and patch the materials that use it once it arrives
+  B.repairTextures = function (tries) {
+    const missing = SETS.filter((s2) => !B.tex[s2[0]]);
+    if (!missing.length || (tries || 0) > 4) return;
+    const s2 = missing[0];
+    const [key, c, n, g] = s2;
+    Promise.all([img(c), img(n), g ? img(g) : Promise.resolve(null)]).then(([ci, ni, gi]) => {
+      B.tex[key] = { color: tex(ci, true), normal: tex(ni, false), gloss: gi ? tex(gi, false) : null };
+      for (const k in B.mats) {
+        const m = B.mats[k], cfg = LOOK[k];
+        if (!m || !cfg || cfg.map !== key) continue;
+        const t = cfg.tile || 2;
+        m.diffuseMap = B.tex[key].color;
+        m.diffuseMapTiling = new pc.Vec2(t, t);
+        if (B.tex[key].normal) { m.normalMap = B.tex[key].normal; m.normalMapTiling = new pc.Vec2(t, t); m.bumpiness = 1.0; }
+        if (B.tex[key].gloss) { m.glossMap = B.tex[key].gloss; m.glossMapTiling = new pc.Vec2(t, t); m.glossInvert = true; }
+        m.update();
+      }
+      console.log('texture repaired:', key);
+      B.repairTextures(tries);
+    }).catch(() => setTimeout(() => B.repairTextures((tries || 0) + 1), 2000));
+  };
+
   B.buildMaterials = function () {
     for (const k in LOOK) B.mats[k] = makeMat(k, LOOK[k]);
     B.mats._default = makeMat('_default', { tint: '#cbb99a', rough: 0.9 });
