@@ -187,7 +187,8 @@
   #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:30px;text-align:center;
     background:#160f07;z-index:30;font-size:13px;line-height:1.6;color:#ffd0b0;}
   @media (max-width:520px){
-    .quest{min-width:0;max-width:64vw;padding:8px 11px 10px;}
+    .quest{min-width:0;max-width:55vw;padding:8px 11px 10px;}
+    .vitals{width:33vw;}
     .quest .title{font-size:12.5px;}
     .quest .obj{font-size:10.5px;}
   }
@@ -443,7 +444,7 @@ function buildScene(app) {
   part(well, 'box', '#6b4a2c', { x: -1.2, y: 1.4, sx: 0.16, sy: 2.4, sz: 0.16 });
   part(well, 'box', '#6b4a2c', { x: 1.2, y: 1.4, sx: 0.16, sy: 2.4, sz: 0.16 });
   part(well, 'box', '#6b4a2c', { y: 2.5, sx: 2.6, sy: 0.12, sz: 0.12 });
-  part(well, 'cone', '#9c7a33', { y: 3.0, sx: 3.8, sy: 0.9, sz: 3.8, ry: 45 });
+  part(well, 'cone', '#9c7a33', { y: 3.25, sx: 3.4, sy: 1.4, sz: 3.4, ry: 45 });
   root.addChild(well);
   colliders.push({ x: 0.5, z: -4.5, r: 1.9 });
 
@@ -1199,8 +1200,8 @@ function updateEnemies(dt) {
 
     // billboard health bar
     const frac = Math.max(0, e.hp / e.maxHp);
-    e.bar.setPosition(e.x, 2.5, e.z);
-    e.bar.lookAt(camPos);
+    e.bar.setPosition(e.x, 2.55, e.z);
+    e.bar.setRotation(camEnt.getRotation());
     e.bar.fill.setLocalScale(e.bar.barWidth * frac, 0.075, 0.03);
     e.bar.fill.setLocalPosition(-(e.bar.barWidth * (1 - frac)) / 2, 0, 0.01);
     e.bar.fillMat.diffuse = frac > 0.5 ? new pc.Color().fromString('#d8452a') : new pc.Color().fromString('#e8a020');
