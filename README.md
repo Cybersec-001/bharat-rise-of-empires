@@ -7,9 +7,9 @@ sword combat against raiders, and one short quest.
 
 ## What is in this slice
 
-- One village scene in a warm low-poly style, with a temple on the rise behind it
-- Third-person Aryaveer with a camera that follows him
-- Sword combat: strike, damage, enemy health bars, enemy death
+- One village scene, built from low-poly models with PBR materials, an HDRI sky and fog
+- Third-person Aryaveer: a rigged character with blended idle / walk / run / attack / death animation
+- Sword combat: strike, damage, enemy health bars, enemy death, hit reaction
 - One quest: drive three raiders out of Devgarh, with an on-screen objective and a completion state
 - Desktop: WASD or arrows to move, drag to look, Space or click to strike, Shift to run
 - Phone: left stick to move, drag on the right to look, the strike button to attack
@@ -25,15 +25,66 @@ then open http://localhost:8000
 
 ## Files
 
-- `index.html` — the whole game: styles, HUD and game code in one file
-- `playcanvas.min.js` — PlayCanvas Engine 2.24.4 (MIT licence), the renderer the game runs on
+- `index.html` — the page: styles, HUD, loading screen
+- `game/00-core.js` — engine boot, asset loading, material library
+- `game/10-world.js` — sky, sun, post effects, props and the village layout
+- `game/20-actors.js` — the rigged character, weapon attachment, health bars, particles
+- `game/30-game.js` — input, camera, combat, quest, adaptive quality
+- `game/40-boot.js` — load, build, start
+- `assets/*.glb` — the 3D models, `assets/tex/` — PBR textures and sky faces
+- `assets/models.json` — model bounds, used to scale each model to a real-world size
+- `playcanvas.min.js` — PlayCanvas Engine 2.24.4 (MIT licence)
 
-## Engine and assets
+## Rendering
 
-Built on the open-source PlayCanvas Engine. Every model is a primitive built in code, and the sky
-gradient and the sound effects are generated at runtime, so there are no third-party art, texture
-or music files in this repository.
+- **Materials:** PBR metalness/roughness. Every model material is remapped by name onto a texture set
+  (albedo + normal + roughness) with its own tint, so the same house model reads as plaster, timber and
+  thatch rather than one flat colour.
+- **Sky and lighting:** an HDRI sky (Poly Haven) baked to six cube faces, used as the skybox and as the
+  source of a runtime environment atlas, so materials reflect the sky and pick up its ambient colour.
+  A directional sun aligned with the sky's sun casts the shadows; exp2 fog matches the horizon haze.
+- **Post:** PlayCanvas `CameraFrame` with ACES tone mapping, bloom, SSAO (desktop) and a light vignette.
+- **Ground:** one blended material — dirt, dry grass and stone grit composited into a single 1024²
+  albedo with a matching normal and roughness map.
+
+## Phone performance
+
+The page ships about 4.6 MB (engine 2.9 MB, models 2.9 MB, textures 0.8 MB). Rendering is sized for a
+mid-range Android: pixel ratio capped at 1.3, 1024 shadow map, 2× MSAA, no SSAO, cheaper bloom.
+If the frame rate stays under 42 fps the game steps down on its own — first SSAO, then pixel ratio, then
+bloom. `window.__BHARAT.stats()` reports draw calls, triangles, fps and the current quality level.
+
+## Assets and licences
+
+All art is third-party under CC0 / public domain, or generated for this prototype. Nothing is ripped and
+nothing has an unclear licence.
+
+| Asset | Author | Licence | Source |
+| --- | --- | --- | --- |
+| Knight character (rig, 12 animation clips) | Quaternius | CC0 1.0 | https://quaternius.com/packs/singleknight.html |
+| Sword, axe, shield | Quaternius | CC0 1.0 | https://quaternius.com/packs/medievalweapons.html |
+| Houses, bell tower, well, cart, barrels, crates, market stand, bonfire, fence, hay, gazebo, bench, stairs, path, rocks | Quaternius | CC0 1.0 | https://quaternius.com/packs/medievalvillage.html |
+| Trees, bushes, grass, rocks | Quaternius | CC0 1.0 | https://quaternius.com/packs/simplenature.html |
+| GLB conversions of the packs above | CodePawl (quaternius-glb) | CC0 1.0 | https://huggingface.co/datasets/rxr1/quaternius-glb |
+| Ground dirt | ambientCG | CC0 1.0 | https://ambientcg.com/view?id=Ground037 |
+| Dry grass | ambientCG | CC0 1.0 | https://ambientcg.com/view?id=Grass004 |
+| Stone paving | ambientCG | CC0 1.0 | https://ambientcg.com/view?id=PavingStones070 |
+| Rock | ambientCG | CC0 1.0 | https://ambientcg.com/view?id=Rock030 |
+| Painted plaster | ambientCG | CC0 1.0 | https://ambientcg.com/view?id=PaintedPlaster017 |
+| Wood | ambientCG | CC0 1.0 | https://ambientcg.com/view?id=Wood051 |
+| HDRI sky | Greg Zaal / Poly Haven | CC0 1.0 | https://polyhaven.com/a/kloofendal_48d_partly_cloudy |
+| PlayCanvas Engine 2.24.4 | PlayCanvas | MIT | https://github.com/playcanvas/engine |
+
+Generated for this prototype: the thatch texture, the blended ground albedo/normal/roughness
+composite, the sky grade, and all sound effects (synthesised in the browser at runtime).
+
+## What this is not
+
+- The hero is a stylised low-poly knight, not a realistic Indian warrior. A photoreal human with
+  production animation is not something a free browser prototype can carry.
+- Hero and raiders share one body with different tints; there is one enemy type.
+- One village, one quest, no saving, no inventory, no open world.
 
 ## Status
 
-Prototype, not the full game: one enemy type, one quest, no saving, no inventory, no open world.
+Prototype, not the full game.
