@@ -993,8 +993,8 @@ function applySwordHit() {
     if (e.dead) continue;
     const dx = e.x - player.x, dz = e.z - player.z;
     const dist = Math.hypot(dx, dz) || 1;
-    if (dist > 2.9) continue;
-    if ((dx / dist) * fx + (dz / dist) * fz < 0.3) continue;
+    if (dist > 3.1) continue;
+    if ((dx / dist) * fx + (dz / dist) * fz < 0.15) continue;
     landed = true;
     damageEnemy(e, 34, dx / dist, dz / dist);
   }
@@ -1034,7 +1034,8 @@ function completeQuest() {
 }
 
 function hurtPlayer(dmg) {
-  if (player.dead || G.over) return;
+  if (player.dead || G.over || player.invuln > 0) return;
+  player.invuln = 0.45;
   player.hp -= dmg;
   player.hurtT = 0.25;
   el.flash.classList.add('hit');
@@ -1094,6 +1095,7 @@ function updatePlayer(dt) {
     player.walkPhase += dt * 2.2;
   }
 
+  if (player.invuln > 0) player.invuln -= dt;
   const swing = Math.sin(player.walkPhase);
   const amp = moving ? 0.62 : 0.06;
   hero.legL.setLocalEulerAngles(swing * amp * 57.3, 0, 0);
@@ -1184,7 +1186,7 @@ function updateEnemies(dt) {
         e.parts.armR.setLocalEulerAngles((-1.6 + (0.45 - e.windup) * 3.4) * 57.3, 0, 0);
         if (e.windup <= 0) {
           e.parts.armR.setLocalEulerAngles(11, 0, 0);
-          if (dist < 2.5 && !player.dead) hurtPlayer(12);
+          if (dist < 2.5 && !player.dead) hurtPlayer(9);
         }
       } else if (e.atkCd <= 0 && dist < 2.3) {
         e.windup = 0.45;
