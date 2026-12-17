@@ -50,7 +50,7 @@
     sun.addComponent('light', {
       type: 'directional',
       color: new pc.Color(1.0, 0.90, 0.78),
-      intensity: 1.65,
+      intensity: 1.8,
       castShadows: true,
       shadowDistance: 62,
       shadowResolution: B.MOBILE ? 1024 : 2048,
@@ -70,7 +70,7 @@
     fill.addComponent('light', {
       type: 'directional',
       color: new pc.Color(0.62, 0.72, 0.92),
-      intensity: 0.28,
+      intensity: 0.22,
       castShadows: false
     });
     fill.setEulerAngles(-52, yaw + 168, 0);
@@ -78,7 +78,7 @@
 
     app.scene.fog.type = pc.FOG_EXP2;
     app.scene.fog.color = new pc.Color().fromString('#d9b795');
-    app.scene.fog.density = 0.0092;
+    app.scene.fog.density = 0.0105;
   };
 
   /* ---------------------------------------------------------- post */
@@ -173,7 +173,7 @@
     gm.useSkybox = true;
     gm.update();
     ground.model.material = gm;
-    ground.setLocalScale(180, 1, 180);
+    ground.setLocalScale(320, 1, 320);
     root.addChild(ground);
 
     const add = (name, o, r) => {
