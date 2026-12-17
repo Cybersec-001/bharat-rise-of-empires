@@ -50,7 +50,7 @@
     sun.addComponent('light', {
       type: 'directional',
       color: new pc.Color(1.0, 0.90, 0.78),
-      intensity: 1.9,
+      intensity: 1.65,
       castShadows: true,
       shadowDistance: 62,
       shadowResolution: B.MOBILE ? 1024 : 2048,
@@ -78,7 +78,7 @@
 
     app.scene.fog.type = pc.FOG_EXP2;
     app.scene.fog.color = new pc.Color().fromString('#d9b795');
-    app.scene.fog.density = 0.0135;
+    app.scene.fog.density = 0.0092;
   };
 
   /* ---------------------------------------------------------- post */
@@ -160,7 +160,7 @@
     const gm = new pc.StandardMaterial();
     gm.name = 'ground';
     gm.useMetalness = true;
-    gm.diffuse = new pc.Color().fromString('#ece2cf');
+    gm.diffuse = new pc.Color().fromString('#e7e0d4');
     gm.metalness = 0.0;
     gm.gloss = 0.12;
     const gt = B.tex.ground;
