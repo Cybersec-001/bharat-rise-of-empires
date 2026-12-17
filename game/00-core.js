@@ -1,0 +1,216 @@
+/* BHARAT: Rise of Empires - core: engine boot, asset loading, materials, sky, post */
+'use strict';
+window.B = {};
+(function () {
+  const B = window.B, pc = window.pc;
+  B.pc = pc;
+
+  const $ = (id) => document.getElementById(id);
+  B.$ = $;
+  B.PARAMS = new URLSearchParams(location.search);
+  B.IS_TOUCH = window.matchMedia('(pointer: coarse)').matches ||
+    navigator.maxTouchPoints > 0 || 'ontouchstart' in window || window.innerWidth < 820;
+  // one tier for "phone class" devices: fewer pixels, cheaper shadows, no SSAO
+  B.MOBILE = B.IS_TOUCH || window.innerWidth < 900 ||
+    (navigator.hardwareConcurrency || 4) <= 4 || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+
+  B.el = {
+    canvas: $('c'), hud: $('hud'), quest: $('quest'), questTitle: $('questTitle'),
+    questObj: $('questObj'), questCount: $('questCount'), hpfill: $('hpfill'),
+    banner: $('banner'), flash: $('flash'), joy: $('joy'), knob: $('knob'), atk: $('atk'),
+    title: $('title'), dead: $('dead'), loading: $('loading'), err: $('err'),
+    startBtn: $('startBtn'), againBtn: $('againBtn'), keyhint: $('keyhint'),
+    bar: $('loadbar'), pct: $('loadpct')
+  };
+
+  B.fail = function (msg) {
+    B.el.err.style.display = 'flex';
+    B.el.err.textContent = msg;
+    B.el.loading.classList.add('hide');
+  };
+
+  if (!pc) { B.fail('The game engine could not load. Check the internet connection and reload.'); return; }
+
+  /* ---------------------------------------------------------- engine */
+  let app;
+  try {
+    app = new pc.Application(B.el.canvas, {
+      graphicsDeviceOptions: { antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' }
+    });
+    app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+    app.setCanvasResolution(pc.RESOLUTION_AUTO);
+    app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, B.MOBILE ? 1.3 : 1.8);
+    app.start();
+  } catch (e) {
+    B.fail('This browser could not start WebGL, so the prototype cannot run here. Try Chrome on desktop or Android.');
+    throw e;
+  }
+  B.app = app;
+
+  const BASE = './assets/';
+  const img = (url) => new Promise((res, rej) => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => res(im);
+    im.onerror = () => rej(new Error('image ' + url));
+    im.src = BASE + url;
+  });
+
+  function tex(image, srgb) {
+    const dev = app.graphicsDevice;
+    const t = new pc.Texture(dev, {
+      width: image.width, height: image.height,
+      format: srgb ? pc.PIXELFORMAT_SRGBA8 : pc.PIXELFORMAT_RGBA8,
+      mipmaps: true,
+      minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR,
+      magFilter: pc.FILTER_LINEAR,
+      addressU: pc.ADDRESS_REPEAT,
+      addressV: pc.ADDRESS_REPEAT,
+      anisotropy: B.MOBILE ? 2 : 4
+    });
+    t.setSource(image);
+    return t;
+  }
+
+  B.tex = {};
+  B.manifest = null;
+
+  const SETS = [
+    ['ground', 'ground_color.jpg', 'ground_normal.jpg', 'ground_rough.jpg'],
+    ['plaster', 'plaster_color.jpg', 'plaster_normal.jpg', 'plaster_rough.jpg'],
+    ['wood', 'wood_color.jpg', 'wood_normal.jpg', 'wood_rough.jpg'],
+    ['stone', 'stone_color.jpg', 'stone_normal.jpg', 'stone_rough.jpg'],
+    ['rock', 'rock_color.jpg', 'rock_normal.jpg', 'rock_rough.jpg'],
+    ['thatch', 'thatch_color.jpg', 'thatch_normal.jpg', null]
+  ];
+
+  /* every GLB in the repo, loaded as a PlayCanvas container asset */
+  const MODELS = ['knight', 'sword', 'axe', 'shield', 'house_1', 'house_3', 'house_4', 'bell_tower',
+    'well', 'cart', 'barrel', 'crate', 'marketstand_1', 'bonfire_lit', 'fence', 'hay', 'gazebo',
+    'bench_1', 'stairs', 'path_straight', 'rock_2', 'rock1', 'tree1', 'tree2', 'tree4',
+    'bush1', 'grass1'];
+  B.res = {};
+
+  function loadGlb(name) {
+    return new Promise((res, rej) => {
+      const a = new pc.Asset(name, 'container', { url: BASE + name + '.glb' });
+      a.on('load', () => { B.res[name] = a.resource; res(a.resource); });
+      a.on('error', () => rej(new Error('model ' + name)));
+      app.assets.add(a);
+      app.assets.load(a);
+    });
+  }
+
+  B.loadAll = async function (onProgress) {
+    const total = SETS.length * 3 + MODELS.length + 1;
+    let done = 0;
+    const tick = () => { done++; if (onProgress) onProgress(done / total); };
+
+    const man = await new Promise((res, rej) => {
+      const x = new XMLHttpRequest();
+      x.open('GET', BASE + 'models.json');
+      x.onload = () => { try { res(JSON.parse(x.responseText)); } catch (e) { rej(e); } };
+      x.onerror = () => rej(new Error('manifest'));
+      x.send();
+    });
+    B.manifest = man; tick();
+
+    for (const [key, c, n, g] of SETS) {
+      const jobs = [img(c), img(n), g ? img(g) : Promise.resolve(null)];
+      const [ci, ni, gi] = await Promise.all(jobs);
+      B.tex[key] = { color: tex(ci, true), normal: tex(ni, false), gloss: gi ? tex(gi, false) : null };
+      done += 3; if (onProgress) onProgress(done / total);
+    }
+    // a few at a time keeps the main thread breathing on phones
+    for (let i = 0; i < MODELS.length; i += 3) {
+      const batch = MODELS.slice(i, i + 3);
+      await Promise.all(batch.map((m) => loadGlb(m).then(tick)));
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  };
+
+  /* ---------------------------------------------------------- materials */
+  // name -> look. 'map' picks a texture set, 'tint' multiplies it.
+  const LOOK = {
+    Wood: { map: 'wood', tint: '#7d5231', rough: 0.86, tile: 2 },
+    Wood_Side: { map: 'wood', tint: '#9a6a3c', rough: 0.84, tile: 2 },
+    Wood_Light: { map: 'wood', tint: '#c08a52', rough: 0.82, tile: 2 },
+    WoodSide: { map: 'wood', tint: '#7d5231', rough: 0.86, tile: 2 },
+    DarkWood: { map: 'wood', tint: '#42291a', rough: 0.9, tile: 2 },
+    LightWood: { map: 'wood', tint: '#c9a06a', rough: 0.8, tile: 2 },
+    Tree: { map: 'wood', tint: '#6a4a2c', rough: 0.9, tile: 2 },
+    Plaster: { map: 'plaster', tint: '#f0dcb6', rough: 0.93, tile: 2 },
+    Beige: { map: 'plaster', tint: '#e6cca4', rough: 0.9, tile: 2 },
+    Stone: { map: 'stone', tint: '#cdb896', rough: 0.9, tile: 2 },
+    Stone_Light: { map: 'stone', tint: '#e0d2b6', rough: 0.88, tile: 2 },
+    Stone_Dark: { map: 'stone', tint: '#a08d72', rough: 0.9, tile: 2 },
+    Rock: { map: 'rock', tint: '#b3a189', rough: 0.95, tile: 2 },
+    RoofTiles: { map: 'thatch', tint: '#c9a45e', rough: 0.95, tile: 3 },
+    RoofTiles_Red: { map: 'thatch', tint: '#b8703f', rough: 0.95, tile: 3 },
+    Hay: { map: 'thatch', tint: '#d8b96a', rough: 0.95, tile: 2 },
+    Leaves: { tint: '#5b7538', rough: 0.9 },
+    Armor: { metal: 0.85, tint: '#8d9299', rough: 0.38 },
+    Metal: { metal: 0.95, tint: '#b6bac0', rough: 0.3 },
+    Steel: { metal: 0.95, tint: '#c2c6cb', rough: 0.3 },
+    LightSteel: { metal: 0.95, tint: '#d6dade', rough: 0.26 },
+    Gold: { metal: 1.0, tint: '#d2a13f', rough: 0.32 },
+    Bell: { metal: 0.95, tint: '#c69a45', rough: 0.35 },
+    Boots: { tint: '#33200f', rough: 0.85 },
+    Skin: { tint: '#a9714a', rough: 0.72 },
+    Red: { tint: '#9c3128', rough: 0.86 },
+    Brown: { tint: '#63452b', rough: 0.86 },
+    Bag: { tint: '#bd9a63', rough: 0.9 },
+    Windows: { tint: '#241610', rough: 0.55, metal: 0.15 },
+    Fire: { tint: '#ff9a3c', rough: 0.6, emissive: '#ff7a18', emit: 3.4 }
+  };
+
+  B.mats = {};
+  function makeMat(name, cfg) {
+    const m = new pc.StandardMaterial();
+    m.name = name;
+    m.useMetalness = true;
+    m.diffuse = new pc.Color().fromString(cfg.tint || '#ffffff');
+    m.metalness = cfg.metal !== undefined ? cfg.metal : 0.02;
+    m.gloss = 1 - (cfg.rough !== undefined ? cfg.rough : 0.85);
+    m.specular = new pc.Color(1, 1, 1);
+    m.useSkybox = true;
+    const set = cfg.map ? B.tex[cfg.map] : null;
+    if (set) {
+      const t = cfg.tile || 2;
+      m.diffuseMap = set.color;
+      m.diffuseMapTiling = new pc.Vec2(t, t);
+      m.diffuseMapOffset = new pc.Vec2(0, 0);
+      if (set.normal) {
+        m.normalMap = set.normal;
+        m.normalMapTiling = new pc.Vec2(t, t);
+        m.bumpiness = cfg.bump !== undefined ? cfg.bump : 1.0;
+      }
+      if (set.gloss) {
+        m.glossMap = set.gloss;
+        m.glossMapTiling = new pc.Vec2(t, t);
+        m.glossInvert = true;
+      }
+    }
+    if (cfg.emissive) {
+      m.emissive = new pc.Color().fromString(cfg.emissive);
+      m.emissiveIntensity = cfg.emit || 1;
+    }
+    m.update();
+    return m;
+  }
+  B.buildMaterials = function () {
+    for (const k in LOOK) B.mats[k] = makeMat(k, LOOK[k]);
+    B.mats._default = makeMat('_default', { tint: '#cbb99a', rough: 0.9 });
+  };
+  B.mat = (name) => B.mats[name] || B.mats._default;
+
+  B.rng = function (seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+})();
