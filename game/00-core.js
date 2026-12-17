@@ -18,7 +18,7 @@ window.B = {};
     canvas: $('c'), hud: $('hud'), quests: $('quests'), hpfill: $('hpfill'),
     banner: $('banner'), flash: $('flash'), joy: $('joy'), knob: $('knob'), atk: $('atk'),
     blk: $('blk'), roll: $('roll'), jump: $('jump'), lockb: $('lockb'), talkb: $('talkb'),
-    lock: $('lock'), dmg: $('dmg'), bossbar: $('bossbar'), bossfill: $('bossfill'), bossName: $('bossName'),
+    lock: $('lock'), dmg: $('dmg'), prompt: $('prompt'), bossbar: $('bossbar'), bossfill: $('bossfill'), bossName: $('bossName'),
     dlg: $('dlg'), dlgWho: $('dlgWho'), dlgSay: $('dlgSay'), dlgOpts: $('dlgOpts'),
     lvlRow: $('lvlRow'), lvlTxt: $('lvlTxt'), xpfill: $('xpfill'),
     title: $('title'), dead: $('dead'), loading: $('loading'), err: $('err'),

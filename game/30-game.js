@@ -243,7 +243,10 @@
   function renderQuests() {
     if (!el.quests) return;
     let html = '';
+    const now = performance.now();
     for (const q of G.quests) {
+      if (!q.active && !q.done) continue;                       // not offered yet
+      if (q.done && now - (q.doneAt || 0) > 7000) continue;      // finished quests fade off the phone HUD
       const cls = 'quest' + (q.done ? ' done' : '') + (q.active ? '' : ' locked');
       const count = q.done ? 'Complete' : (q.count ? q.count() : '');
       html += '<div class="' + cls + '">' +
@@ -656,7 +659,7 @@
 
   function completeQuest(q, banner) {
     if (q.done) return;
-    q.done = true; q.active = false;
+    q.done = true; q.active = false; q.doneAt = performance.now();
     sfx.quest();
     if (banner !== false) showBanner((q.doneTitle || 'Quest complete') + '<small>' + (q.doneSub || '') + '</small>', true, 4200);
     if (B.onQuestComplete) B.onQuestComplete(q);
@@ -873,7 +876,9 @@
       else if (e.windup > 0) B.setActorGlow(e.actor, 0.35 + 0.3 * Math.sin(e.windup * 26), 'telegraph');
       else B.setActorGlow(e.actor, 0);
 
-      if (e.aggro && !player.dead && e.stagger <= 0) {
+      if (e.ai && B.enemyAI) {
+        B.enemyAI(e, dt, B.aiApi);
+      } else if (e.aggro && !player.dead && e.stagger <= 0) {
         const speed = e.speed || 3.1;
         if (dist > 1.9) {
           const nx = dx / (dist || 1), nz = dz / (dist || 1);
@@ -917,6 +922,12 @@
     }
   }
 
+  B.aiApi = {
+    player: player, hurtPlayer: hurtPlayer, collide: collide,
+    showBanner: showBanner, cam: cam, get particles() { return particles; },
+    get hero() { return hero; }
+  };
+
   /* ---------------------------------------------------------- lock reticle */
   function updateReticle() {
     const t = cam.lock;
@@ -946,7 +957,7 @@
 
   /* ---------------------------------------------------------- quests */
   function initQuests() {
-    G.quests = [
+    G.quests = (B.extraQuests ? B.extraQuests() : []).concat([
       {
         id: 'q1', active: true, done: false, got: 0, need: 3,
         title: 'Drive the raiders out of Devgarh',
@@ -954,7 +965,7 @@
         count: () => 'Raiders defeated ' + Math.min(G.kills, 3) + ' / 3',
         doneTitle: 'Devgarh is safe', doneSub: 'The last raider is down.'
       }
-    ];
+    ]);
   }
   B.initQuests = initQuests;
 
@@ -1044,7 +1055,7 @@
   B.tick = function (rawDt) {
     let dt = Math.min(DT_MAX, rawDt);
     if (G.hitstop > 0) { G.hitstop -= rawDt; dt *= 0.16; }
-    if (G.running && !G.over) {
+    if (G.running && !G.over && !(B.dialogOpen && B.dialogOpen())) {
       updatePlayer(dt);
       updateEnemies(dt);
       G.saveT += rawDt;
