@@ -48,7 +48,7 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=3';
+  const VER = '?v=4';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
   // one image at a time, with a retry: a single dropped request should never
   // stop the village from loading on a phone with a weak connection
