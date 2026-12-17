@@ -48,7 +48,7 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=9';
+  const VER = '?v=10';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
   // fetched as blobs and decoded with createImageBitmap: this does not depend on
   // the <img> loader, which stalls while the WebGL context is warming up
@@ -169,7 +169,7 @@ window.B = {};
     DarkWood: { map: 'wood', tint: '#42291a', rough: 0.9, tile: 2 },
     LightWood: { map: 'wood', tint: '#c9a06a', rough: 0.8, tile: 2 },
     Tree: { map: 'wood', tint: '#6a4a2c', rough: 0.9, tile: 2 },
-    Plaster: { map: 'plaster', tint: '#f0dcb6', rough: 0.93, tile: 2 },
+    Plaster: { map: 'plaster', tint: '#f4ecdd', rough: 0.93, tile: 2 },
     Beige: { map: 'plaster', tint: '#e6cca4', rough: 0.9, tile: 2 },
     Stone: { map: 'stone', tint: '#cdb896', rough: 0.9, tile: 2 },
     Stone_Light: { map: 'stone', tint: '#e0d2b6', rough: 0.88, tile: 2 },

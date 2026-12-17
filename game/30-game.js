@@ -2,7 +2,7 @@
 'use strict';
 (function () {
   const B = window.B, pc = B.pc, app = B.app, el = B.el;
-  const MODEL_YAW = 0;          // extra yaw so the rig faces the way it moves
+  const MODEL_YAW = 180;        // the knight rig faces -Z; the game faces +Z
   const DEG = 57.2958;
 
   const G = B.G = {

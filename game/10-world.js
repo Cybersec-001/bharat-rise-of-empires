@@ -22,7 +22,7 @@
       });
       sky.setSource(list);
       app.scene.skybox = sky;
-      app.scene.skyboxIntensity = 1.0;
+      app.scene.skyboxIntensity = 0.85;
       B.skyTex = sky;
       // bake the sky into an environment atlas so PBR materials reflect it
       try {
@@ -49,8 +49,8 @@
     const sun = new pc.Entity('sun');
     sun.addComponent('light', {
       type: 'directional',
-      color: new pc.Color(1.0, 0.87, 0.70),
-      intensity: 2.6,
+      color: new pc.Color(1.0, 0.90, 0.78),
+      intensity: 1.9,
       castShadows: true,
       shadowDistance: 62,
       shadowResolution: B.MOBILE ? 1024 : 2048,
@@ -70,15 +70,15 @@
     fill.addComponent('light', {
       type: 'directional',
       color: new pc.Color(0.62, 0.72, 0.92),
-      intensity: 0.45,
+      intensity: 0.28,
       castShadows: false
     });
     fill.setEulerAngles(-52, yaw + 168, 0);
     app.root.addChild(fill);
 
     app.scene.fog.type = pc.FOG_EXP2;
-    app.scene.fog.color = new pc.Color().fromString('#e0bd97');
-    app.scene.fog.density = 0.0115;
+    app.scene.fog.color = new pc.Color().fromString('#d9b795');
+    app.scene.fog.density = 0.0135;
   };
 
   /* ---------------------------------------------------------- post */
@@ -160,7 +160,7 @@
     const gm = new pc.StandardMaterial();
     gm.name = 'ground';
     gm.useMetalness = true;
-    gm.diffuse = new pc.Color().fromString('#d9c19a');
+    gm.diffuse = new pc.Color().fromString('#ece2cf');
     gm.metalness = 0.0;
     gm.gloss = 0.12;
     const gt = B.tex.ground;
@@ -189,7 +189,7 @@
     plaza.addComponent('model', { type: 'cylinder', castShadows: false });
     const pm = new pc.StandardMaterial();
     pm.useMetalness = true; pm.metalness = 0; pm.gloss = 0.1;
-    pm.diffuse = new pc.Color().fromString('#c8ab84');
+    pm.diffuse = new pc.Color().fromString('#d8cbb4');
     const st = B.tex.stone;
     if (st) {
       pm.diffuseMap = st.color;
@@ -278,19 +278,21 @@
     add('hay', { x: 12.6, y: 0, z: 5.2, height: 1.0, rotY: -20 }, 0.9);
     add('bench_1', { x: -2.6, y: 0, z: 6.2, height: 0.55, rotY: 12 }, 0.7);
     add('bench_1', { x: 3.2, y: 0, z: 6.4, height: 0.55, rotY: -8 }, 0.7);
-    add('gazebo', { x: 13.8, y: 0, z: 9.2, height: 2.6, rotY: 35 }, 1.5);
+    if (!B.MOBILE) add('gazebo', { x: 13.8, y: 0, z: 9.2, height: 2.6, rotY: 35 }, 1.5);
     add('bonfire_lit', { x: -1.4, y: 0, z: 9.6, height: 1.0 }, 0.9);
 
     // fences framing the south approach
-    for (let i = 0; i < 6; i++) {
-      add('fence', { x: -6.5 + i * 2.4, z: 12.4, height: 1.15, rotY: 0 }, 0.35);
-    }
-    for (let i = 0; i < 4; i++) {
-      add('fence', { x: 11.0, z: 2.0 + i * 2.4, height: 1.15, rotY: 90 }, 0.35);
+    if (!B.MOBILE) {
+      for (let i = 0; i < 6; i++) {
+        add('fence', { x: -6.5 + i * 2.4, z: 12.4, height: 1.15, rotY: 0 }, 0.35);
+      }
+      for (let i = 0; i < 4; i++) {
+        add('fence', { x: 11.0, z: 2.0 + i * 2.4, height: 1.15, rotY: 90 }, 0.35);
+      }
     }
 
     // stone path from the plaza to the temple steps
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < (B.MOBILE ? 6 : 9); i++) {
       add('path_straight', { x: 0, y: 0.05, z: -11 - i * 2.1, height: 2.0, fit: 'max', rotY: 0, cast: false }, 0);
     }
     for (let i = 0; i < 5; i++) {
@@ -298,20 +300,23 @@
     }
 
     // trees, bushes, rocks
-    for (let i = 0; i < 22; i++) {
-      const a = (i / 22) * Math.PI * 2 + rand() * 0.24;
+    const TREES = B.MOBILE ? 12 : 22;
+    for (let i = 0; i < TREES; i++) {
+      const a = (i / TREES) * Math.PI * 2 + rand() * 0.24;
       const r = 19 + rand() * 13;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (Math.abs(x) < 9 && z < -22) continue;
       const kind = i % 3 === 0 ? 'tree4' : (i % 3 === 1 ? 'tree2' : 'tree1');
       add(kind, { x: x, z: z, height: 5.5 + rand() * 4.5, rotY: rand() * 360 }, 0.85);
     }
-    for (let i = 0; i < 26; i++) {
+    const CLUTTER = B.MOBILE ? 12 : 26;
+    for (let i = 0; i < CLUTTER; i++) {
       const a = rand() * Math.PI * 2, r = 11 + rand() * 17;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       add(i % 2 ? 'bush1' : 'grass1', { x: x, z: z, height: i % 2 ? 1.1 + rand() * 0.6 : 0.45 + rand() * 0.3, rotY: rand() * 360, cast: false }, 0);
     }
-    for (let i = 0; i < 14; i++) {
+    const ROCKS = B.MOBILE ? 8 : 14;
+    for (let i = 0; i < ROCKS; i++) {
       const a = rand() * Math.PI * 2, r = 8 + rand() * 22;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (Math.hypot(x, z) < 6) continue;

@@ -12,7 +12,7 @@
     death: 'HumanArmature|Death'
   };
   // weapon sits in the right palm; tune here if the grip looks wrong
-  const WEAPON_OFFSET = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 };
+  const WEAPON_OFFSET = { x: 0, y: 0, z: 0, rx: -90, ry: 0, rz: 0 };
 
   B.actors = [];
 
@@ -86,12 +86,14 @@
 
     // weapon in the right hand
     if (cfg.weapon) {
-      const palm = ent.findByName('Palm.R');
-      const w = B.spawn(cfg.weapon, { height: cfg.weaponLength || 1.15, cast: true });
+      let palm = ent.findByName('Palm.R');
+      if (!palm) B.walk(ent, (n) => { if (!palm && n.name && n.name.indexOf('Palm.R') === 0) palm = n; });
+      const w = B.spawn(cfg.weapon, { height: cfg.weaponLength || 1.1, cast: true });
       if (palm && w) {
-        const ws = palm.getWorldTransform().getScale().x || 1;
-        const target = cfg.weaponLength ? (cfg.weaponLength / (B.manifest[cfg.weapon].bounds[4] - B.manifest[cfg.weapon].bounds[1])) : 0.25;
-        const k = target / ws;
+        // the armature is authored at 100x and the actor holder scales that down,
+        // so compensate explicitly instead of trusting an unsynced world matrix
+        const target = (cfg.weaponLength || 1.1) / (B.manifest[cfg.weapon].bounds[4] - B.manifest[cfg.weapon].bounds[1]);
+        const k = target / (100 * s);
         w.setLocalScale(k, k, k);
         w.setLocalEulerAngles(WEAPON_OFFSET.rx, WEAPON_OFFSET.ry, WEAPON_OFFSET.rz);
         w.setLocalPosition(WEAPON_OFFSET.x, WEAPON_OFFSET.y, WEAPON_OFFSET.z);
