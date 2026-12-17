@@ -24,6 +24,7 @@
       B.buildPost(B.camEnt);
       B.updateHud();
       if (B.buildContent) B.buildContent();
+      if (B.buildProgress) B.buildProgress();
       if (B.buildDayNight) B.buildDayNight();
       setProgress(1);
       el.loading.classList.add('hide');

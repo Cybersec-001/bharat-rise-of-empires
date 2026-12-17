@@ -75,6 +75,7 @@
     });
     fill.setEulerAngles(-52, yaw + 168, 0);
     app.root.addChild(fill);
+    B.fill = fill;
 
     app.scene.fog.type = pc.FOG_EXP2;
     app.scene.fog.color = new pc.Color().fromString('#d9b795');
