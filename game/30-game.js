@@ -14,7 +14,7 @@
     atkTime: 0, atkDur: 0.62, hitApplied: false, dead: false, hurtT: 0,
     invuln: 0, speed: 5.2, phase: 0, moving: false, running: false
   };
-  const cam = B.cam = { yaw: 0, pitch: 0.34, dist: 8.6 };
+  const cam = B.cam = { yaw: 0, pitch: B.MOBILE ? 0.38 : 0.34, dist: B.MOBILE ? 9.6 : 8.6 };
   let hero = null, enemies = [], particles = null;
   const barPos = new pc.Vec3();
 

@@ -23,6 +23,14 @@ window.B = {};
     bar: $('loadbar'), pct: $('loadpct')
   };
 
+  if (B.IS_TOUCH) document.body.classList.add('touch');
+  window.addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
+  if (B.el.keyhint) {
+    B.el.keyhint.innerHTML = B.IS_TOUCH
+      ? '<span>Left stick: move</span><span>Drag right: look</span><span>Strike: sword</span>'
+      : '<span>WASD / arrows: move</span><span>Drag: look</span><span>Space or click: strike</span><span>Shift: run</span>';
+  }
+
   B.fail = function (msg) {
     B.el.err.style.display = 'flex';
     B.el.err.textContent = msg;
@@ -48,7 +56,7 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=11';
+  const VER = '?v=12';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
   // fetched as blobs and decoded with createImageBitmap: this does not depend on
   // the <img> loader, which stalls while the WebGL context is warming up
