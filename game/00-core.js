@@ -48,12 +48,14 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
+  const VER = '?v=3';
+  B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
   const img = (url) => new Promise((res, rej) => {
     const im = new Image();
     im.crossOrigin = 'anonymous';
     im.onload = () => res(im);
     im.onerror = () => rej(new Error('image ' + url));
-    im.src = BASE + url;
+    im.src = BASE + url + VER;
   });
 
   function tex(image, srgb) {
@@ -93,7 +95,7 @@ window.B = {};
 
   function loadGlb(name) {
     return new Promise((res, rej) => {
-      const a = new pc.Asset(name, 'container', { url: BASE + name + '.glb' });
+      const a = new pc.Asset(name, 'container', { url: BASE + name + '.glb' + VER });
       a.on('load', () => { B.res[name] = a.resource; res(a.resource); });
       a.on('error', () => rej(new Error('model ' + name)));
       app.assets.add(a);
@@ -108,7 +110,7 @@ window.B = {};
 
     const man = await new Promise((res, rej) => {
       const x = new XMLHttpRequest();
-      x.open('GET', BASE + 'models.json');
+      x.open('GET', BASE + 'models.json' + VER);
       x.onload = () => { try { res(JSON.parse(x.responseText)); } catch (e) { rej(e); } };
       x.onerror = () => rej(new Error('manifest'));
       x.send();

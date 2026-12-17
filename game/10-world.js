@@ -12,7 +12,7 @@
     const imgs = faces.map((f) => {
       const im = new Image();
       im.crossOrigin = 'anonymous';
-      im.src = './assets/tex/sky_' + f + '.jpg';
+      im.src = './assets/tex/sky_' + f + '.jpg' + (B.VER || '');
       return new Promise((res) => { im.onload = () => res(im); im.onerror = () => res(null); });
     });
     return Promise.all(imgs).then((list) => {
