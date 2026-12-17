@@ -9,12 +9,13 @@
   /* ---------------------------------------------------------- sky + IBL */
   B.buildSky = function () {
     const faces = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
-    const imgs = faces.map((f) => {
+    const one = (f) => new Promise((res) => {
       const im = new Image();
-      im.crossOrigin = 'anonymous';
+      im.onload = () => res(im);
+      im.onerror = () => res(null);
       im.src = './assets/tex/sky_' + f + '.jpg' + (B.VER || '');
-      return new Promise((res) => { im.onload = () => res(im); im.onerror = () => res(null); });
     });
+    const imgs = faces.map(one);
     return Promise.all(imgs).then((list) => {
       if (list.some((i) => !i)) return null;
       const dev = app.graphicsDevice;

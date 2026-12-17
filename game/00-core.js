@@ -48,21 +48,32 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=4';
+  const VER = '?v=5';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
-  // one image at a time, with a retry: a single dropped request should never
-  // stop the village from loading on a phone with a weak connection
-  const img = (url, tries) => new Promise((res, rej) => {
+  // textures are fetched as blobs, one at a time, with backoff: a single dropped
+  // request must never stop the village from loading on a weak phone connection
+  async function img(url, tries) {
     tries = tries || 0;
-    const im = new Image();
-    im.crossOrigin = 'anonymous';
-    im.onload = () => res(im);
-    im.onerror = () => {
-      if (tries < 3) { setTimeout(() => res(img(url, tries + 1)), 120 * (tries + 1)); return; }
-      rej(new Error('image ' + url));
-    };
-    im.src = BASE + url + VER + (tries ? '&r=' + tries : '');
-  });
+    const u = BASE + url + VER + (tries ? '&r=' + tries : '');
+    try {
+      const r = await fetch(u, { cache: 'force-cache' });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const blob = await r.blob();
+      const burl = URL.createObjectURL(blob);
+      return await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => { URL.revokeObjectURL(burl); res(im); };
+        im.onerror = () => { URL.revokeObjectURL(burl); rej(new Error('decode ' + url)); };
+        im.src = burl;
+      });
+    } catch (e) {
+      if (tries < 4) {
+        await new Promise((r2) => setTimeout(r2, 350 * (tries + 1)));
+        return img(url, tries + 1);
+      }
+      throw new Error('image ' + url);
+    }
+  }
 
   function tex(image, srgb) {
     const dev = app.graphicsDevice;
@@ -124,16 +135,21 @@ window.B = {};
     B.manifest = man; tick();
 
     for (const [key, c, n, g] of SETS) {
-      const ci = await img(c);
-      const ni = await img(n);
-      const gi = g ? await img(g) : null;
-      B.tex[key] = { color: tex(ci, true), normal: tex(ni, false), gloss: gi ? tex(gi, false) : null };
+      try {
+        const ci = await img(c);
+        const ni = await img(n);
+        const gi = g ? await img(g) : null;
+        B.tex[key] = { color: tex(ci, true), normal: tex(ni, false), gloss: gi ? tex(gi, false) : null };
+      } catch (e) {
+        console.warn('texture set unavailable:', key, e.message);
+        B.tex[key] = null;
+      }
       done += 3; if (onProgress) onProgress(done / total);
     }
     // a few at a time keeps the main thread breathing on phones
     for (let i = 0; i < MODELS.length; i += 3) {
       const batch = MODELS.slice(i, i + 3);
-      await Promise.all(batch.map((m) => loadGlb(m).then(tick)));
+      await Promise.all(batch.map((m) => loadGlb(m).then(tick).catch((e) => { console.warn('model unavailable:', m); tick(); })));
       await new Promise((r) => setTimeout(r, 0));
     }
   };
