@@ -50,12 +50,18 @@ window.B = {};
   const BASE = './assets/';
   const VER = '?v=3';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
-  const img = (url) => new Promise((res, rej) => {
+  // one image at a time, with a retry: a single dropped request should never
+  // stop the village from loading on a phone with a weak connection
+  const img = (url, tries) => new Promise((res, rej) => {
+    tries = tries || 0;
     const im = new Image();
     im.crossOrigin = 'anonymous';
     im.onload = () => res(im);
-    im.onerror = () => rej(new Error('image ' + url));
-    im.src = BASE + url + VER;
+    im.onerror = () => {
+      if (tries < 3) { setTimeout(() => res(img(url, tries + 1)), 120 * (tries + 1)); return; }
+      rej(new Error('image ' + url));
+    };
+    im.src = BASE + url + VER + (tries ? '&r=' + tries : '');
   });
 
   function tex(image, srgb) {
@@ -118,8 +124,9 @@ window.B = {};
     B.manifest = man; tick();
 
     for (const [key, c, n, g] of SETS) {
-      const jobs = [img(c), img(n), g ? img(g) : Promise.resolve(null)];
-      const [ci, ni, gi] = await Promise.all(jobs);
+      const ci = await img(c);
+      const ni = await img(n);
+      const gi = g ? await img(g) : null;
       B.tex[key] = { color: tex(ci, true), normal: tex(ni, false), gloss: gi ? tex(gi, false) : null };
       done += 3; if (onProgress) onProgress(done / total);
     }
