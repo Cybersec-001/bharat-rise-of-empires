@@ -54,6 +54,11 @@ mid-range Android: pixel ratio capped at 1.3, 1024 shadow map, 2× MSAA, no SSAO
 If the frame rate stays under 42 fps the game steps down on its own — first SSAO, then pixel ratio, then
 bloom. `window.__BHARAT.stats()` reports draw calls, triangles, fps and the current quality level.
 
+Measured on the deployed page: 407 draw calls with the full desktop village and 188 on the phone tier
+(fewer trees, clutter, fences and path stones). The cloud browser used for verification renders in
+software, so its 20 fps says nothing about a real phone; the adaptive step-down did fire there, which is
+the behaviour intended for a device that cannot keep up.
+
 ## Assets and licences
 
 All art is third-party under CC0 / public domain, or generated for this prototype. Nothing is ripped and
