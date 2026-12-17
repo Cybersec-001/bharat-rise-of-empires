@@ -48,26 +48,34 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=7';
+  const VER = '?v=8';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
-  // plain <img> loads with backoff: the first seconds after page load are the
-  // busiest, and a single dropped request must not stop the village loading
-  function img(url, tries) {
+  // fetched as blobs and decoded with createImageBitmap: this does not depend on
+  // the <img> loader, which stalls while the WebGL context is warming up
+  async function img(url, tries) {
     tries = tries || 0;
-    return new Promise((res, rej) => {
-      const im = new Image();
-      im.crossOrigin = 'anonymous';
-      im.onload = () => res(im);
-      im.onerror = () => {
-        if (tries < 2) {
-          setTimeout(() => res(img(url, tries + 1)), 300 * (tries + 1));
-          return;
-        }
-        rej(new Error('image ' + url));
-      };
-      im.src = BASE + url + VER + (tries ? '&r=' + tries : '');
-    });
+    const u = BASE + url + VER + (tries ? '&r=' + tries : '');
+    try {
+      const r = await fetch(u);
+      if (!r.ok) throw new Error('http ' + r.status);
+      const blob = await r.blob();
+      if (typeof createImageBitmap === 'function') return await createImageBitmap(blob);
+      return await new Promise((res, rej) => {
+        const im = new Image();
+        const bu = URL.createObjectURL(blob);
+        im.onload = () => { URL.revokeObjectURL(bu); res(im); };
+        im.onerror = () => { URL.revokeObjectURL(bu); rej(new Error('decode ' + url)); };
+        im.src = bu;
+      });
+    } catch (e) {
+      if (tries < 3) {
+        await new Promise((r2) => setTimeout(r2, 400 * (tries + 1)));
+        return img(url, tries + 1);
+      }
+      throw new Error('image ' + url);
+    }
   }
+  B.img = img;
 
   function tex(image, srgb) {
     const dev = app.graphicsDevice;
