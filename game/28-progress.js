@@ -96,7 +96,7 @@
       mix(C_NIGHT_SUN, C_DAY_SUN, day, tmpC);
       mix(tmpC, C_DUSK_SUN, dusk * 0.85, tmpC);
       B.sun.light.color = tmpC;
-      B.sun.light.intensity = 0.18 + day * 1.7;
+      B.sun.light.intensity = (0.18 + day * 1.7) * (B.interiorActive && B.interiorActive() ? 0.18 : 1);
       B.sun.light.castShadows = day > 0.06;
     }
     if (B.fill) {

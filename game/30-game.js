@@ -95,6 +95,7 @@
       camTarget.y + (camWant.y - camTarget.y) * cam.camT,
       camTarget.z + (camWant.z - camTarget.z) * cam.camT
     );
+    if (B.clampCamera) B.clampCamera(camPos);
     const p = camEnt.getPosition();
     const s = Math.min(1, dt * 8);
     camEnt.setPosition(p.x + (camPos.x - p.x) * s, p.y + (camPos.y - p.y) * s, p.z + (camPos.z - p.z) * s);
@@ -105,6 +106,15 @@
     }
     camEnt.lookAt(camTarget);
   }
+
+  B.camTargetSet = function () {
+    camTarget.set(player.x, player.y + cam.wantY, player.z);
+    camEnt.setPosition(
+      camTarget.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+      Math.max(0.9, camTarget.y + Math.sin(cam.pitch) * cam.dist),
+      camTarget.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist
+    );
+  };
 
   function shake(t, mag) {
     if (t > cam.shakeT) { cam.shakeT = t; cam.shakeMag = mag; }
