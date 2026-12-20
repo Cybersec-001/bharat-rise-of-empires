@@ -180,7 +180,7 @@
     ground.setLocalScale(320, 1, 320);
     root.addChild(ground);
 
-    const NO_CAM_BLOCK = { tree1: 1, tree2: 1, tree4: 1, bush1: 1, grass1: 1, path_straight: 1, fence: 1 };
+    const NO_CAM_BLOCK = { tree1: 1, tree2: 1, tree4: 1, bush1: 1, grass1: 1, path_straight: 1, fence: 1, sculta_pillar: 1, sculta_wall: 1 };
     const add = (name, o, r) => {
       const e = B.spawn(name, o);
       if (!e) return null;
@@ -237,6 +237,12 @@
       root.addChild(st);
     }
     const tower = add('bell_tower', { x: 0, y: 3.7, z: TZ, height: 9.5, rotY: 180 }, 3.6);
+    // carved pillars standing on the top terrace, framing the shrine
+    for (const pz of [-30.6, -36.8]) {
+      for (const px of [-4.0, -2.2, 2.2, 4.0]) {
+        add('sculta_pillar', { x: px, y: 3.75, z: pz, height: 3.4 }, 0.55);
+      }
+    }
     // saffron banner on a pole beside the tower
     const pole = new pc.Entity('pole');
     pole.addComponent('model', { type: 'cylinder' });
@@ -259,7 +265,21 @@
     B.flag = flag;
 
     // well at the heart of the village
-    add('well', { x: 0.5, y: 0, z: -4.5, height: 1.7 }, 1.35);
+    add('sculta_well', { x: 0.5, y: 0, z: -4.5, height: 1.7 }, 1.35);
+
+    // the village gate where the south road leaves Devgarh, with stone wall stubs either side
+    const gate = B.spawn('sculta_gate', { x: 0, y: 0, z: 19.6, height: 3.9 });
+    if (gate) {
+      root.addChild(gate);
+      colliders.push({ x: -1.83, z: 19.6, r: 0.55 }, { x: 1.83, z: 19.6, r: 0.55 });
+    }
+    if (!B.MOBILE) {
+      for (let i = 0; i < 2; i++) {
+        for (const side of [-1, 1]) {
+          add('sculta_wall', { x: side * (3.66 + i * 3.13), z: 19.6, height: 1.10 }, 1.35);
+        }
+      }
+    }
 
     // houses around the plaza
     const HOUSES = [
@@ -318,6 +338,7 @@
       const r = 19 + rand() * 13;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (Math.abs(x) < 9 && z < -22) continue;
+      if (Math.abs(x) < 5.5 && z > 9) continue;   // keep the south gate approach clear
       const kind = i % 3 === 0 ? 'tree4' : (i % 3 === 1 ? 'tree2' : 'tree1');
       const t = add(kind, { x: x, z: z, height: 5.5 + rand() * 4.5, rotY: rand() * 360 }, 0.85);
       if (t) deco.push(t);

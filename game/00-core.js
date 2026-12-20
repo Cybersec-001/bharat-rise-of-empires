@@ -60,7 +60,7 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=12';
+  const VER = '?v=13';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
   // fetched as blobs and decoded with createImageBitmap: this does not depend on
   // the <img> loader, which stalls while the WebGL context is warming up
@@ -119,7 +119,7 @@ window.B = {};
 
   /* every GLB in the repo, loaded as a PlayCanvas container asset */
   const MODELS = ['knight', 'sword', 'axe', 'shield', 'house_1', 'house_3', 'house_4', 'bell_tower',
-    'well', 'cart', 'barrel', 'crate', 'marketstand_1', 'bonfire_lit', 'fence', 'hay', 'gazebo',
+    'well', 'sculta_well', 'sculta_pillar', 'sculta_gate', 'sculta_wall', 'cart', 'barrel', 'crate', 'marketstand_1', 'bonfire_lit', 'fence', 'hay', 'gazebo',
     'bench_1', 'stairs', 'path_straight', 'rock_2', 'rock1', 'tree1', 'tree2', 'tree4',
     'bush1', 'grass1'];
   B.res = {};
