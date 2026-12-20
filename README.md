@@ -22,6 +22,8 @@ sword combat against raiders, and one short quest.
   for just over a second before it lands
 - XP and levels: kills and quests give XP, each level raises max health and heals you
 - A weapon pickup: the iron sword hits for 54 instead of 34 and the blade visibly grows
+- A Devgarh of its own: the well, the shrine pillars, the village gate, the boundary wall and the hero's
+  iron sword are modelled for this game with Sculta (see the licence table) instead of shared pack models
 - A five minute day and night cycle: sun angle, sun colour, sky intensity, fog and torch light all follow it
 - Raider archers that keep their distance and shoot arrows you can block, parry or roll through
 - Two houses with doors that open and interiors you can walk around in: floor, walls, ceiling and beams,
@@ -106,13 +108,22 @@ nothing has an unclear licence.
 | Painted plaster | ambientCG | CC0 1.0 | https://ambientcg.com/view?id=PaintedPlaster017 |
 | Wood | ambientCG | CC0 1.0 | https://ambientcg.com/view?id=Wood051 |
 | HDRI sky | Greg Zaal / Poly Haven | CC0 1.0 | https://polyhaven.com/a/kloofendal_48d_partly_cloudy |
+| Well, pillars, gate, wall, iron sword (modelled with Sculta) | this project | generated, tool GPL-3.0-or-later | https://github.com/wrong-nebula/sculta |
 | PlayCanvas Engine 2.24.4 | PlayCanvas | MIT | https://github.com/playcanvas/engine |
 
 Generated for this prototype: the thatch texture, the blended ground albedo/normal/roughness
 composite, the sky grade, the sword-arc sprite (drawn into a canvas at load), the house interiors and
 doors, the archers' bows, the torches and their light, and all sound effects (synthesised in the browser
-at runtime). No new third-party assets were added after the first build, so the licence table above still
-covers every file in the repository.
+at runtime).
+
+### Props modelled with Sculta
+
+The well, the shrine pillars, the village gate, the boundary wall and the iron sword are generated for
+this game, not taken from a pack. They are modelled with [Sculta](https://github.com/wrong-nebula/sculta)
+(`sculta-3d` on npm, GPL-3.0-or-later), a headless 3D modelling engine driven by a declarative pipe
+script. The scripts live in `props/*.sculta`; each one builds a watertight solid, exports `.glb` (Y-up
+metres, straight into PlayCanvas) and renders a four-view PNG. Sculta's licence covers the tool; the
+meshes it produced are this project's own art, and the credit is recorded here as the licence asks.
 
 ## What this is not
 
