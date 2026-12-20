@@ -1,0 +1,21 @@
+# Devgarh village gate - two stone piers, a lintel and a tiled gable roof
+_postL = box(0.44, 0.52, 2.86, z0=0) | move(-1.86, 0, 0)
+_postR = box(0.44, 0.52, 2.86, z0=0) | move(1.86, 0, 0)
+_footL = box(0.62, 0.70, 0.22, z0=0) | move(-1.86, 0, 0)
+_footR = box(0.62, 0.70, 0.22, z0=0) | move(1.86, 0, 0)
+_lintel = box(4.56, 0.46, 0.30, at=(0, 0, 2.99))
+_braceL = box(0.40, 0.34, 0.16) | rot(0, 45, 0) | move(-1.52, 0, 2.72)
+_braceR = box(0.40, 0.34, 0.16) | rot(0, -45, 0) | move(1.52, 0, 2.72)
+stone = [_postL, _postR, _footL, _footR, _lintel, _braceL, _braceR] | mat("Stone_Dark", color=(0.60, 0.56, 0.50), roughness=0.92)
+
+# tiled roof over the lintel: eave 3.14, ridge 3.72
+_tL = box(2.70, 0.94, 0.09) | rot(0, -21, 0) | move(-1.26, 0, 3.42)
+_tR = box(2.70, 0.94, 0.09) | rot(0, 21, 0) | move(1.26, 0, 3.42)
+_c1L = box(0.16, 0.96, 0.03) | rot(0, -21, 0) | move(-0.60, 0, 3.59)
+_c2L = box(0.16, 0.96, 0.03) | rot(0, -21, 0) | move(-1.22, 0, 3.35)
+_c3L = box(0.16, 0.96, 0.03) | rot(0, -21, 0) | move(-1.84, 0, 3.11)
+_c1R = box(0.16, 0.96, 0.03) | rot(0, 21, 0) | move(0.60, 0, 3.59)
+_c2R = box(0.16, 0.96, 0.03) | rot(0, 21, 0) | move(1.22, 0, 3.35)
+_c3R = box(0.16, 0.96, 0.03) | rot(0, 21, 0) | move(1.84, 0, 3.11)
+_ridge = box(0.18, 1.02, 0.12, at=(0, 0, 3.78))
+roof = [_tL, _tR, _c1L, _c2L, _c3L, _c1R, _c2R, _c3R, _ridge] | mat("RoofTiles_Red", color=(0.66, 0.40, 0.24), roughness=0.95)

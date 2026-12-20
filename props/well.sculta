@@ -1,0 +1,45 @@
+# Devgarh village well - three-course stone drum, timber frame, tiled gable roof
+segs = 12
+R = 0.88           # drum outer radius
+H = 0.96           # drum height
+T = 0.18           # wall thickness
+
+# --- stone drum: lathe profile with three stepped courses, floor at the bottom
+_profile = [(0, 0), (R + 0.07, 0), (R + 0.07, 0.32), (R + 0.01, 0.32), (R + 0.01, 0.64),
+            (R - 0.05, 0.64), (R - 0.05, H), (R - T, H), (R - T, 0.14), (0, 0.14)]
+drum = revolve(_profile, segs=segs) | mat("Stone_Dark", color=(0.58, 0.54, 0.48), roughness=0.92)
+
+# --- lighter coping stone round the mouth
+rim = torus(R - 0.09, 0.095, segs=segs, rings=5) | align_z0(H - 0.05) | mat("Stone_Light", color=(0.80, 0.76, 0.68), roughness=0.9)
+
+# --- dark water in the shaft
+water = cyl(R - T - 0.02, 0.03, segs=segs, z0=0.34) | mat("Windows", color=(0.09, 0.15, 0.16), roughness=0.3)
+
+# --- posts, axle beam, braces, rafter tails, eave boards, ridge cap
+_postL = box(0.15, 0.15, 1.60, z0=0) | move(-0.84, 0, 0)
+_postR = box(0.15, 0.15, 1.60, z0=0) | move(0.84, 0, 0)
+_beam  = box(1.86, 0.14, 0.14, at=(0, 0, 1.46))
+_brL   = box(0.54, 0.10, 0.10) | rot(0, 45, 0) | move(-0.68, 0, 1.26)
+_brR   = box(0.54, 0.10, 0.10) | rot(0, -45, 0) | move(0.68, 0, 1.26)
+_raftL = box(0.34, 0.09, 0.09) | rot(0, 25, 0) | move(-0.78, 0, 1.55)
+_raftR = box(0.34, 0.09, 0.09) | rot(0, -25, 0) | move(0.78, 0, 1.55)
+_eaveL = box(0.10, 1.02, 0.14, at=(-0.96, 0, 1.57))
+_eaveR = box(0.10, 1.02, 0.14, at=(0.96, 0, 1.57))
+_ridge = box(0.15, 1.08, 0.10, at=(0, 0, 2.09))
+frame = [_postL, _postR, _beam, _brL, _brR, _raftL, _raftR, _eaveL, _eaveR, _ridge] | mat("DarkWood", color=(0.28, 0.18, 0.11), roughness=0.88)
+
+# --- gable roof: eave 1.60, ridge 2.06, two planks with raised tile courses
+_tL = box(1.02, 1.00, 0.09) | rot(0, -24.7, 0) | move(-0.49, 0, 1.85)
+_tR = box(1.02, 1.00, 0.09) | rot(0, 24.7, 0) | move(0.49, 0, 1.85)
+_c1L = box(0.14, 1.02, 0.03) | rot(0, -24.7, 0) | move(-0.20, 0, 1.98)
+_c2L = box(0.14, 1.02, 0.03) | rot(0, -24.7, 0) | move(-0.44, 0, 1.88)
+_c3L = box(0.14, 1.02, 0.03) | rot(0, -24.7, 0) | move(-0.68, 0, 1.78)
+_c1R = box(0.14, 1.02, 0.03) | rot(0, 24.7, 0) | move(0.20, 0, 1.98)
+_c2R = box(0.14, 1.02, 0.03) | rot(0, 24.7, 0) | move(0.44, 0, 1.88)
+_c3R = box(0.14, 1.02, 0.03) | rot(0, 24.7, 0) | move(0.68, 0, 1.78)
+roof = [_tL, _tR, _c1L, _c2L, _c3L, _c1R, _c2R, _c3R] | mat("RoofTiles_Red", color=(0.66, 0.40, 0.24), roughness=0.95)
+
+# --- rope and bucket hanging from the beam
+rope = cyl(0.015, 0.30, segs=6, at=(0, 0, 1.34)) | mat("Hay", color=(0.60, 0.50, 0.33), roughness=0.95)
+_bkt = cyl(0.16, 0.24, segs=8, z0=1.04) | shell(0.024, open_top=True)
+bucket = _bkt | mat("Wood_Light", color=(0.60, 0.44, 0.26), roughness=0.85)

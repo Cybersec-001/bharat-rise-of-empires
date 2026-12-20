@@ -1,0 +1,10 @@
+# Devgarh temple pillar - heavy plinth, octagonal shaft, bands, square neck, flared capital
+_plinth = box(0.94, 0.94, 0.30, z0=0)
+_step   = box(0.74, 0.74, 0.13, z0=0.30)
+_shaft  = cyl(0.275, 2.02, segs=8, z0=0.43)
+_band   = torus(0.284, 0.038, segs=8, rings=4) | align_z0(1.10)
+_band2  = torus(0.284, 0.038, segs=8, rings=4) | align_z0(1.80)
+_neck   = box(0.50, 0.50, 0.46, z0=2.45)
+_bell   = cone(0.25, 0.41, 0.26, z0=2.91)
+_abacus = box(0.80, 0.80, 0.17, z0=3.17)
+pillar = [_plinth, _step, _shaft, _band, _band2, _neck, _bell, _abacus] | mat("Stone_Dark", color=(0.66, 0.62, 0.55), roughness=0.9)

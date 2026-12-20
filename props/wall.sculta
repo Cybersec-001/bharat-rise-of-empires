@@ -1,0 +1,5 @@
+# Devgarh boundary wall - one 2.4 m module: rubble body, coping, a little batter
+_body = box(2.36, 0.42, 0.78, z0=0)
+_cop  = box(2.42, 0.52, 0.11, z0=0.78)
+_toe  = box(2.40, 0.50, 0.09, z0=0)
+wall = [_body, _cop, _toe] | mat("Stone_Dark", color=(0.60, 0.56, 0.50), roughness=0.92)
