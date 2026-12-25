@@ -13,6 +13,10 @@ window.B = {};
   // one tier for "phone class" devices: fewer pixels, cheaper shadows, no SSAO
   B.MOBILE = B.IS_TOUCH || window.innerWidth < 900 ||
     (navigator.hardwareConcurrency || 4) <= 4 || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  // ?tier=desktop / ?tier=phone pins the detail tier, so an art check on a desktop browser
+  // can still look at the phone build and the other way round
+  if (B.PARAMS.get('tier') === 'desktop') B.MOBILE = false;
+  else if (B.PARAMS.get('tier') === 'phone') B.MOBILE = true;
 
   B.el = {
     canvas: $('c'), hud: $('hud'), quests: $('quests'), hpfill: $('hpfill'),
