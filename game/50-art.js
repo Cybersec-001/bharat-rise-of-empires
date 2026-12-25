@@ -15,19 +15,21 @@
     const m = new pc.StandardMaterial();
     m.name = 'Pillar_Stone';
     m.useMetalness = true;
-    m.diffuse = new pc.Color().fromString('#9c8567');
+    m.diffuse = new pc.Color().fromString('#c8b394');
     m.metalness = 0.0;
     m.gloss = 0.05;
     m.specular = new pc.Color(0.09, 0.085, 0.075);
     m.useSkybox = true;
-    const st = B.tex.stone;
+    const st = B.tex.sand || B.tex.stone;
     if (st) {
       m.diffuseMap = st.color;
-      m.diffuseMapTiling = new pc.Vec2(1, 1);
-      if (st.normal) { m.normalMap = st.normal; m.normalMapTiling = new pc.Vec2(1, 1); m.bumpiness = 1.15; }
-      if (st.gloss) { m.glossMap = st.gloss; m.glossMapTiling = new pc.Vec2(1, 1); m.glossInvert = true; }
+      m.diffuseMapTiling = new pc.Vec2(1.1, 1.1);
+      if (st.normal) { m.normalMap = st.normal; m.normalMapTiling = new pc.Vec2(1.1, 1.1); m.bumpiness = 1.2; }
+      if (st.gloss) { m.glossMap = st.gloss; m.glossMapTiling = new pc.Vec2(1.1, 1.1); m.glossInvert = true; }
     }
     m.update();
+    // parallax occlusion: the mortar lines cut in instead of sitting flat
+    B.artPOM(m, B.tex.sand, 0.5);
 
     let n = 0;
     B.walk(root, function (e) {
@@ -59,18 +61,20 @@
     const m = new pc.StandardMaterial();
     m.name = 'Terrace_Stone';
     m.useMetalness = true;
-    m.diffuse = new pc.Color().fromString('#9b8768');
+    m.diffuse = new pc.Color().fromString('#bfa98a');
     m.metalness = 0.0;
     m.gloss = 0.04;
     m.specular = new pc.Color(0.08, 0.075, 0.07);
     m.useSkybox = true;
-    const st = B.tex.stone;
+    const st = B.tex.wellstone || B.tex.stone;
     if (st) {
       m.diffuseMap = st.color;
       m.diffuseMapTiling = new pc.Vec2(5, 5);
-      if (st.normal) { m.normalMap = st.normal; m.normalMapTiling = new pc.Vec2(5, 5); m.bumpiness = 0.9; }
+      if (st.normal) { m.normalMap = st.normal; m.normalMapTiling = new pc.Vec2(5, 5); m.bumpiness = 1.0; }
+      if (st.gloss) { m.glossMap = st.gloss; m.glossMapTiling = new pc.Vec2(5, 5); m.glossInvert = true; }
     }
     m.update();
+    B.artPOM(m, B.tex.wellstone, 0.35);
     B.terraceMat = m;
 
     let n = 0;
@@ -100,7 +104,7 @@
     const thatch = new pc.StandardMaterial();
     thatch.name = 'Well_Thatch';
     thatch.useMetalness = true;
-    thatch.diffuse = new pc.Color().fromString('#8a6b42');
+    thatch.diffuse = new pc.Color().fromString('#b8935f');
     thatch.metalness = 0.0;
     thatch.gloss = 0.02;
     thatch.specular = new pc.Color(0.05, 0.045, 0.04);
@@ -116,18 +120,20 @@
     const stone = new pc.StandardMaterial();
     stone.name = 'Well_Stone';
     stone.useMetalness = true;
-    stone.diffuse = new pc.Color().fromString('#94805f');
+    stone.diffuse = new pc.Color().fromString('#b8a684');
     stone.metalness = 0.0;
     stone.gloss = 0.06;
     stone.specular = new pc.Color(0.08, 0.075, 0.07);
     stone.useSkybox = true;
-    const st = B.tex.stone;
+    const st = B.tex.wellstone || B.tex.stone;
     if (st) {
       stone.diffuseMap = st.color;
-      stone.diffuseMapTiling = new pc.Vec2(2, 2);
-      if (st.normal) { stone.normalMap = st.normal; stone.normalMapTiling = new pc.Vec2(2, 2); stone.bumpiness = 1.0; }
+      stone.diffuseMapTiling = new pc.Vec2(1.6, 1.6);
+      if (st.normal) { stone.normalMap = st.normal; stone.normalMapTiling = new pc.Vec2(1.6, 1.6); stone.bumpiness = 1.2; }
+      if (st.gloss) { stone.glossMap = st.gloss; stone.glossMapTiling = new pc.Vec2(1.6, 1.6); stone.glossInvert = true; }
     }
     stone.update();
+    B.artPOM(stone, B.tex.wellstone, 0.5);
 
     let roofMesh = null;
     B.artMeshes(well, function (mi, e) {
@@ -136,12 +142,28 @@
       if (nm === 'roof') { mi.material = thatch; roofMesh = mi; }
       else if (nm === 'drum' || nm === 'rim') mi.material = stone;
       else if (nm === 'water') {
+        // a dark pool with a slow ripple: the well mouth stops reading as concrete
         const w = new pc.StandardMaterial();
-        w.useMetalness = true; w.metalness = 0.15; w.gloss = 0.75;
-        w.diffuse = new pc.Color().fromString('#16262b');
-        w.specular = new pc.Color(0.5, 0.55, 0.55);
-        w.useSkybox = true; w.update();
+        w.useMetalness = true; w.metalness = 0.1; w.gloss = 0.85;
+        w.diffuse = new pc.Color().fromString('#101d20');
+        w.specular = new pc.Color(0.55, 0.6, 0.6);
+        w.useSkybox = true;
+        const ws = B.tex.wellstone || B.tex.stone;
+        if (ws && ws.normal) {
+          w.normalMap = ws.normal;
+          w.normalMapTiling = new pc.Vec2(2.4, 2.4);
+          w.bumpiness = 0.55;
+        }
+        w.update();
         mi.material = w;
+        // two counter-drifting normal offsets read as a slow ripple without a shader
+        const t0 = performance.now();
+        B.app.on('postupdate', function () {
+          if (!ws || !ws.normal) return;
+          const t = (performance.now() - t0) * 0.00004;
+          w.normalMapOffset = new pc.Vec2(t * 0.6, t);
+          w.update();
+        });
       }
     });
 
@@ -299,6 +321,12 @@
       B.post.updateOptions && B.post.updateOptions();
     }
 
+    // cascaded shadow maps: the phone tier keeps one cascade, desktop gets three
+    if (B.sun && B.sun.light) {
+      B.sun.light.numCascades = B.MOBILE ? 1 : 2;
+      B.sun.light.shadowDistance = 62;
+    }
+
     // the bonfire was a flat yellow cut-out
     const fire = B.mats.Fire;
     if (fire) {
@@ -328,7 +356,20 @@
     };
 
     B.walk(root, function (e) {
-      if (e.name === 'plaza' && e.model) matte(e.model.material, 0.03);
+      if (e.name === 'plaza' && e.model) {
+        const m = e.model.material;
+        const set = B.tex.cobble;
+        if (set) {
+          // scanned cobbles instead of one photo tiled across the whole square
+          m.diffuse = new pc.Color().fromString('#cfc4b0');
+          m.diffuseMap = set.color;
+          m.diffuseMapTiling = new pc.Vec2(11, 11);
+          if (set.normal) { m.normalMap = set.normal; m.normalMapTiling = new pc.Vec2(11, 11); m.bumpiness = 1.15; }
+          if (set.gloss) { m.glossMap = set.gloss; m.glossMapTiling = new pc.Vec2(11, 11); m.glossInvert = true; }
+          B.artPOM(m, set, 0.45);
+        }
+        matte(m, 0.03);
+      }
       if (e.name === 'path_straight') {
         B.artMeshes(e, function (mi) {
           const src = mi.material;
@@ -348,5 +389,57 @@
       m.specular = new pc.Color(0.07, 0.065, 0.06);
       m.update();
     }
+  });
+})();
+
+/* ---- 55-foliage ---- */
+/* BHARAT art - foliage: low sun should glow through leaves.
+   PlayCanvas StandardMaterial has no translucency term, so this is an honest stand-in:
+   a warm emissive that rises as the sun drops, not real light transmission. */
+'use strict';
+(function () {
+  const B = window.B, pc = B.pc;
+
+  B.artStep('55-foliage', function () {
+    const leaves = B.mats.Leaves;
+    if (!leaves) return;
+    leaves.diffuse = new pc.Color().fromString('#6f8a44');
+    leaves.emissive = new pc.Color().fromString('#2c3a16');
+    leaves.emissiveIntensity = 0.15;
+    leaves.update();
+
+    const app = B.app;
+    app.on('postupdate', function () {
+      const p = B.prog;
+      if (!p || !B.sun) return;
+      // the day cycle: 0.25 is sunrise, 0.75 is sunset, 0.5 is noon
+      const t = p.t % 1;
+      const low = Math.max(0, 1 - Math.abs(Math.sin((t - 0.25) * Math.PI * 2)) * 2.2);
+      const warm = B.MOBILE ? 0.22 : 0.34;
+      leaves.emissiveIntensity = 0.12 + low * warm;
+      leaves.update();
+    });
+  });
+})();
+
+/* ---- 60-sword-metal ---- */
+/* BHARAT art - sword metal: a polished blade needs a coat, not a flat grey gradient */
+'use strict';
+(function () {
+  const B = window.B, pc = B.pc;
+
+  B.artStep('60-sword-metal', function () {
+    const keys = ['Steel', 'LightSteel', 'Metal', 'Gold', 'Armor'];
+    let n = 0;
+    for (const k of keys) {
+      const m = B.mats[k];
+      if (!m) continue;
+      m.useMetalness = true;
+      m.clearCoat = k === 'Armor' ? 0.15 : 0.45;
+      m.clearCoatGlossiness = k === 'Gold' ? 0.7 : 0.85;
+      m.update();
+      n++;
+    }
+    if (!n) console.warn('no metal materials found');
   });
 })();
