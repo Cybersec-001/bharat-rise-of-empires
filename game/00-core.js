@@ -64,7 +64,7 @@ window.B = {};
   B.app = app;
 
   const BASE = './assets/';
-  const VER = '?v=13';
+  const VER = '?v=20';
   B.VER = VER;   // bump when assets change, so a phone never keeps a stale copy
   // fetched as blobs and decoded with createImageBitmap: this does not depend on
   // the <img> loader, which stalls while the WebGL context is warming up
@@ -118,7 +118,11 @@ window.B = {};
     ['wood', 'tex/wood_color.jpg', 'tex/wood_normal.jpg', 'tex/wood_rough.jpg'],
     ['stone', 'tex/stone_color.jpg', 'tex/stone_normal.jpg', 'tex/stone_rough.jpg'],
     ['rock', 'tex/rock_color.jpg', 'tex/rock_normal.jpg', 'tex/rock_rough.jpg'],
-    ['thatch', 'tex/thatch_color.jpg', 'tex/thatch_normal.jpg', null]
+    ['thatch', 'tex/thatch_color.jpg', 'tex/thatch_normal.jpg', null],
+    // Poly Haven CC0 scanned sets, each with a displacement map for parallax
+    ['cobble', 'tex/cobble_color.jpg', 'tex/cobble_normal.jpg', 'tex/cobble_rough.jpg', 'tex/cobble_disp.jpg'],
+    ['sand', 'tex/sand_color.jpg', 'tex/sand_normal.jpg', 'tex/sand_rough.jpg', 'tex/sand_disp.jpg'],
+    ['wellstone', 'tex/wellstone_color.jpg', 'tex/wellstone_normal.jpg', 'tex/wellstone_rough.jpg', 'tex/wellstone_disp.jpg']
   ];
 
   /* every GLB in the repo, loaded as a PlayCanvas container asset */
@@ -142,7 +146,7 @@ window.B = {};
     if (document.readyState !== 'complete') {
       await new Promise((r) => window.addEventListener('load', r, { once: true }));
     }
-    const total = SETS.length * 3 + MODELS.length + 1;
+    const total = SETS.length * 4 + MODELS.length + 1;
     let done = 0;
     const tick = () => { done++; if (onProgress) onProgress(done / total); };
 
@@ -155,17 +159,21 @@ window.B = {};
     });
     B.manifest = man; tick();
 
-    for (const [key, c, n, g] of SETS) {
+    for (const [key, c, n, g, d] of SETS) {
       try {
         const ci = await img(c);
         const ni = await img(n);
         const gi = g ? await img(g) : null;
-        B.tex[key] = { color: tex(ci, true), normal: tex(ni, false), gloss: gi ? tex(gi, false) : null };
+        const di = d ? await img(d) : null;
+        B.tex[key] = {
+          color: tex(ci, true), normal: tex(ni, false),
+          gloss: gi ? tex(gi, false) : null, disp: di ? tex(di, false) : null
+        };
       } catch (e) {
         console.warn('texture set unavailable:', key, e.message);
         B.tex[key] = null;
       }
-      done += 3; if (onProgress) onProgress(done / total);
+      done += 4; if (onProgress) onProgress(done / total);
     }
     // a few at a time keeps the main thread breathing on phones
     for (let i = 0; i < MODELS.length; i += 3) {
