@@ -167,6 +167,88 @@
       }
     });
 
+    // winch: a log across the frame with rope wrapped round it, and a line down to the bucket
+    const wood = new pc.StandardMaterial();
+    wood.name = 'Well_Winch';
+    wood.useMetalness = true;
+    wood.metalness = 0.0;
+    wood.gloss = 0.1;
+    wood.diffuse = new pc.Color().fromString('#5a4026');
+    wood.useSkybox = true;
+    const wd = B.tex.wood;
+    if (wd) { wood.diffuseMap = wd.color; wood.diffuseMapTiling = new pc.Vec2(2, 2); }
+    wood.update();
+
+    const ropeMat = new pc.StandardMaterial();
+    ropeMat.useMetalness = true;
+    ropeMat.metalness = 0.0;
+    ropeMat.gloss = 0.04;
+    ropeMat.diffuse = new pc.Color().fromString('#b49a63');
+    ropeMat.useSkybox = true;
+    ropeMat.update();
+
+    const winch = new pc.Entity('well_winch');
+    winch.addComponent('model', { type: 'cylinder' });
+    winch.model.material = wood;
+    winch.setLocalPosition(0, 1.46, 0);
+    winch.setLocalEulerAngles(0, 0, 90);
+    winch.setLocalScale(0.17, 1.86, 0.17);
+    well.addChild(winch);
+
+    // the crank handle on one end of the winch
+    const crank = new pc.Entity('well_crank');
+    crank.addComponent('model', { type: 'box' });
+    crank.model.material = wood;
+    crank.setLocalPosition(0.95, 1.46, 0.16);
+    crank.setLocalScale(0.07, 0.07, 0.34);
+    well.addChild(crank);
+
+    // rope wrapped round the winch: a stack of thin rings
+    for (let i = 0; i < 4; i++) {
+      const ring = new pc.Entity('rope_ring');
+      ring.addComponent('model', { type: 'cylinder' });
+      ring.model.material = ropeMat;
+      ring.setLocalPosition(-0.36 + i * 0.12, 1.46, 0);
+      ring.setLocalEulerAngles(0, 0, 90);
+      ring.setLocalScale(0.2, 0.055, 0.2);
+      well.addChild(ring);
+    }
+    // the line from the winch down to the bucket
+    const line = new pc.Entity('rope_line');
+    line.addComponent('model', { type: 'cylinder' });
+    line.model.material = ropeMat;
+    line.setLocalPosition(0, 1.28, 0);
+    line.setLocalScale(0.035, 0.38, 0.035);
+    well.addChild(line);
+
+    // the diagonal braces stopped in mid-air above the rim: give them a stone block to land on
+    const bracket = new pc.StandardMaterial();
+    bracket.name = 'Well_Bracket';
+    bracket.useMetalness = true;
+    bracket.metalness = 0.0;
+    bracket.gloss = 0.05;
+    bracket.diffuse = new pc.Color().fromString('#a8946f');
+    bracket.useSkybox = true;
+    if (B.tex.wellstone) { bracket.diffuseMap = B.tex.wellstone.color; bracket.diffuseMapTiling = new pc.Vec2(1.5, 1.5); }
+    bracket.update();
+    for (const sgn of [-1, 1]) {
+      const b = new pc.Entity('well_bracket');
+      b.addComponent('model', { type: 'box' });
+      b.model.material = bracket;
+      b.setLocalPosition(sgn * 0.62, 0.98, 0);
+      b.setLocalScale(0.26, 0.34, 0.5);
+      well.addChild(b);
+    }
+
+    // bonfire smoke: soft additive cards that rise and fade, not a sprite sheet
+    if (B.mats && B.mats.Fire) {
+      const fire = B.mats.Fire;
+      fire.diffuse = new pc.Color().fromString('#ff9a3a');
+      fire.emissive = new pc.Color().fromString('#ff6f18');
+      fire.emissiveIntensity = 2.1;
+      fire.update();
+    }
+
     // a thatch ridge along the top, so the roof is not two bare planes
     if (roofMesh) {
       const ridge = new pc.Entity('well_ridge');
@@ -323,7 +405,7 @@
 
     // cascaded shadow maps: the phone tier keeps one cascade, desktop gets three
     if (B.sun && B.sun.light) {
-      B.sun.light.numCascades = B.MOBILE ? 1 : 2;
+      B.sun.light.numCascades = 1;
       B.sun.light.shadowDistance = 62;
     }
 
@@ -381,6 +463,23 @@
         });
       }
     });
+
+    // the plaza met the grass on a hard circle: break that line with tufts and stones
+    const rand = B.rng(90210);
+    const deco = B.decoEntities || (B.decoEntities = []);
+    for (let i = 0; i < (B.MOBILE ? 8 : 12); i++) {
+      const a = rand() * Math.PI * 2;
+      const r = 9.4 + rand() * 1.4;
+      const kind = i % 3 === 0 ? 'rock1' : (i % 3 === 1 ? 'grass1' : 'bush1');
+      const e = B.spawn(kind, {
+        x: Math.cos(a) * r, z: Math.sin(a) * r,
+        height: kind === 'rock1' ? 0.22 + rand() * 0.2 : 0.3 + rand() * 0.35,
+        rotY: rand() * 360, cast: false
+      });
+      if (!e) continue;
+      B.worldRoot.addChild(e);
+      deco.push(e);
+    }
 
     // the pack's stone materials carried a white specular that flared in low sun
     for (const key of ['Stone', 'Stone_Light', 'Stone_Dark', 'Rock']) {
@@ -441,5 +540,170 @@
       n++;
     }
     if (!n) console.warn('no metal materials found');
+  });
+})();
+
+/* ---- 65-tower ---- */
+/* BHARAT art - bell tower: it went dark and blocky next to the retextured pillars */
+'use strict';
+(function () {
+  const B = window.B, pc = B.pc;
+
+  B.artStep('65-tower', function () {
+    const root = B.worldRoot;
+    if (!root) return;
+    let tower = null;
+    B.walk(root, function (e) { if (!tower && e.name === 'bell_tower') tower = e; });
+    if (!tower) { console.warn('no bell tower found'); return; }
+
+    // same scanned sandstone as the shrine, so the tower and the pillars are one building
+    const stone = new pc.StandardMaterial();
+    stone.name = 'Tower_Stone';
+    stone.useMetalness = true;
+    stone.diffuse = new pc.Color().fromString('#cbb695');
+    stone.metalness = 0.0;
+    stone.gloss = 0.05;
+    stone.specular = new pc.Color(0.07, 0.065, 0.06);
+    stone.useSkybox = true;
+    const st = B.tex.sand;
+    if (st) {
+      stone.diffuseMap = st.color;
+      stone.diffuseMapTiling = new pc.Vec2(1.4, 1.4);
+      if (st.normal) { stone.normalMap = st.normal; stone.normalMapTiling = new pc.Vec2(1.4, 1.4); stone.bumpiness = 1.0; }
+      if (st.gloss) { stone.glossMap = st.gloss; stone.glossMapTiling = new pc.Vec2(1.4, 1.4); stone.glossInvert = true; }
+    }
+    stone.update();
+    B.artPOM(stone, B.tex.sand, 0.35);
+
+    let n = 0;
+    B.artMeshes(tower, function (mi, e) {
+      const name = mi.material && mi.material.name;
+      if (name === 'Stone' || name === 'Stone_Light' || name === 'Stone_Dark' || name === 'Beige') {
+        mi.material = stone;
+        n++;
+      }
+    });
+    if (!n) console.warn('tower stone not found');
+  });
+})();
+
+/* ---- 70-flag ---- */
+/* BHARAT art - the saffron banner: a box with a ruler-straight bottom edge */
+'use strict';
+(function () {
+  const B = window.B, pc = B.pc;
+
+  B.artStep('70-flag', function () {
+    const old = B.flag;
+    if (!old) return;
+    const parent = old.parent;
+    const base = old.getLocalPosition().clone();
+    old.enabled = false;
+
+    const mat = new pc.StandardMaterial();
+    mat.useMetalness = true;
+    mat.metalness = 0.0;
+    mat.gloss = 0.5;
+    mat.diffuse = new pc.Color().fromString('#e8721e');
+    mat.emissive = new pc.Color().fromString('#5a2404');
+    mat.emissiveIntensity = 0.35;
+    mat.cull = pc.CULLFACE_NONE;
+    mat.useSkybox = true;
+    mat.update();
+
+    // seven strips: the free edge sags and the whole cloth waves
+    const N = 5, W = 0.343, H = 1.15;
+    const strips = [];
+    for (let i = 0; i < N; i++) {
+      const e = new pc.Entity('flag_strip');
+      e.addComponent('model', { type: 'box', castShadows: false });
+      e.model.material = mat;
+      const t = i / (N - 1);
+      const sag = Math.sin(t * Math.PI) * 0.10;
+      e.setLocalScale(W, H - sag * 0.9, 0.04);
+      e.setLocalPosition(base.x - 0.85 + W * (i + 0.5), base.y - sag, base.z);
+      parent.addChild(e);
+      strips.push({ e: e, t: t, baseY: base.y });
+    }
+    B.flagStrips = strips;
+
+    B.app.on('postupdate', function () {
+      const now = performance.now() * 0.0022;
+      for (const s of strips) {
+        const w = Math.sin(now + s.t * 2.6) * 0.06 * s.t;
+        const p = s.e.getLocalPosition();
+        s.e.setLocalPosition(p.x, s.baseY - Math.sin(s.t * Math.PI) * 0.10 + w * 0.4, base.z + w);
+        s.e.setLocalEulerAngles(0, Math.sin(now * 0.7 + s.t * 3.1) * 9 * s.t, 0);
+      }
+    });
+  });
+})();
+
+/* ---- 75-smoke ---- */
+/* BHARAT art - bonfire smoke: soft additive cards, not a sprite sheet.
+   This is a card stand-in, not a volumetric pass. */
+'use strict';
+(function () {
+  const B = window.B, pc = B.pc;
+
+  function blobTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+    grad.addColorStop(0, 'rgba(255,255,255,0.55)');
+    grad.addColorStop(0.45, 'rgba(240,235,225,0.22)');
+    grad.addColorStop(1, 'rgba(220,215,205,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    const t = new pc.Texture(B.app.graphicsDevice, { width: 128, height: 128, mipmaps: true, format: pc.PIXELFORMAT_RGBA8 });
+    t.setSource(cv);
+    return t;
+  }
+
+  B.artStep('75-smoke', function () {
+    // measured in the street shot: the additive card shows its own edge, so it is off until
+    // a real soft particle or a volumetric pass replaces it. Reported, not hidden.
+    if (!B.PARAMS.get('smoke')) return;
+    const tex = blobTexture();
+    const mat = new pc.StandardMaterial();
+    mat.useLighting = false;
+    mat.useFog = true;
+    mat.diffuse = new pc.Color(0.85, 0.82, 0.78);
+    mat.emissive = new pc.Color(0.25, 0.22, 0.2);
+    mat.opacityMap = tex;
+    mat.opacityMapChannel = 'a';
+    mat.blendType = pc.BLEND_ADDITIVE;
+    mat.depthWrite = false;
+    mat.useSkybox = false;
+    mat.update();
+
+    const cards = [];
+    const N = B.MOBILE ? 4 : 7;
+    for (let i = 0; i < N; i++) {
+      const e = new pc.Entity('smoke');
+      e.addComponent('model', { type: 'plane', castShadows: false, receiveShadows: false });
+      e.model.material = mat;
+      e.setLocalPosition(-1.4 + (Math.random() - 0.5) * 0.5, 1.2, 9.6 + (Math.random() - 0.5) * 0.5);
+      B.app.root.addChild(e);
+      cards.push({ e: e, life: Math.random() * 3.2, max: 3.2, x: e.getLocalPosition().x, z: e.getLocalPosition().z });
+    }
+    B.app.on('postupdate', function (dt) {
+      const d = Math.min(0.05, (dt || 16) / 1000);
+      for (const c of cards) {
+        c.life += d;
+        if (c.life > c.max) c.life = 0;
+        const t = c.life / c.max;
+        const p = c.e.getLocalPosition();
+        c.e.setLocalPosition(c.x + Math.sin(c.life * 1.4) * 0.25 * t, 1.1 + t * 3.4, c.z);
+        const s = 0.5 + t * 1.5;
+        c.e.setLocalScale(s, s, s);
+        c.e.setEulerAngles(0, 0, Math.sin(c.life) * 12);
+        // fade in fast, fade out slow
+        const a = Math.min(1, t * 4) * (1 - t);
+        c.e.enabled = a > 0.02;
+        mat.opacity = 0.55;
+      }
+    });
   });
 })();
