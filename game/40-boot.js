@@ -26,6 +26,8 @@
       if (B.buildContent) B.buildContent();
       if (B.buildProgress) B.buildProgress();
       if (B.buildDayNight) B.buildDayNight();
+      // per-asset art pass: each step runs on its own, one failure does not stop the rest
+      if (B.applyArt) B.applyArt();
       setProgress(1);
       el.loading.classList.add('hide');
       app.on('update', (dt) => B.tick(dt));
@@ -54,6 +56,8 @@
         stats: B.stats, play: B.play, project: B.project, sim: B.sim, damageEnemy: B.damageEnemy, hurtPlayer: B.hurtPlayer, B: B
       };
       setTimeout(() => B.repairTextures(0), 1500);
+      // prepared-shot mode (?shot=...): fixed camera, fixed sun, for round-by-round art review
+      if (B.initShots) B.initShots();
       // a saved run turns the title button into Continue, with New game beside it
       const saved = B.readSave();
       if (saved && el.startBtn) {
