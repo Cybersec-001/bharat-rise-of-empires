@@ -26,7 +26,16 @@
   // texture without UVs samples one texel: that is why they rendered as flat plastic.
   const uvCache = {};
   B.artUV = function (meshInstance, scale) {
-    try { return artUV(meshInstance, scale); } catch (e) { console.warn('uv rebuild skipped:', e.message); return false; }
+    try {
+      // the Sculta GLBs now ship a TEXCOORD_0 set, so there is nothing to rebuild
+      const fmt = meshInstance && meshInstance.mesh && meshInstance.mesh.vertexBuffer &&
+        meshInstance.mesh.vertexBuffer.format;
+      if (fmt && fmt.elements && fmt.elements.some((e) => e.semantic === window.pc.SEMANTIC_TEXCOORD0)) return true;
+      return artUV(meshInstance, scale);
+    } catch (e) {
+      console.warn('uv rebuild skipped:', e.message);
+      return false;
+    }
   };
   function artUV(meshInstance, scale) {
     const mesh = meshInstance && meshInstance.mesh;
@@ -67,6 +76,19 @@
     rebuilt._artUV = true;
     uvCache[mesh.id] = rebuilt;
     meshInstance.mesh = rebuilt;
+    return true;
+  };
+
+  // shared helper: parallax occlusion on a scanned stone material.
+  // the height map is a real Poly Haven displacement map, never a made-up gradient.
+  B.artPOM = function (mat, set, factor) {
+    const pc = window.pc;
+    if (!mat || !set || !set.disp) return false;
+    mat.heightMap = set.disp;
+    mat.heightMapFactor = factor === undefined ? 0.5 : factor;
+    mat.parallaxMode = pc.PARALLAX_OCCLUSION;
+    mat.parallaxSamples = B.MOBILE ? 8 : 16;
+    mat.update();
     return true;
   };
 
