@@ -62,7 +62,7 @@
     });
   };
 
-  const addMat = function (tex, color, opacity, additive) {
+  const addMat = function (tex, color, opacity, additive, solid) {
     const m = new pc.StandardMaterial();
     m.useLighting = false;
     m.useSkybox = false;
@@ -73,7 +73,11 @@
     m.opacity = opacity;
     m.depthWrite = false;
     m.cull = pc.CULLFACE_NONE;
-    if (additive) { m.blendType = pc.BLEND_ADDITIVE; }
+    if (solid) {
+      // an opaque tongue: the alpha map cuts the silhouette, so overlapping cards do not
+      // stack into a translucent haze the way additive cards do
+      m.blendType = pc.BLEND_NORMAL; m.alphaTest = 0.42; m.depthWrite = true; m.opacity = 1;
+    } else if (additive) { m.blendType = pc.BLEND_ADDITIVE; }
     else { m.blendType = pc.BLEND_NORMAL; m.alphaTest = 0.02; }
     m.update();
     return m;
@@ -105,14 +109,14 @@
 
     const fTex = flameTex();
     const layers = [
-      { w: 0.78, h: 1.15, o: 0.62, c: '#ff7a18', z: 0.00 },
-      { w: 0.54, h: 0.88, o: 0.58, c: '#ffb43c', z: 0.06 },
-      { w: 0.30, h: 0.56, o: 0.60, c: '#fff2c8', z: 0.12 }
+      { w: 0.80, h: 1.10, o: 1.00, c: '#ff6a10', z: 0.00, solid: true },
+      { w: 0.52, h: 0.80, o: 1.00, c: '#ffa424', z: 0.05, solid: true },
+      { w: 0.26, h: 0.46, o: 0.80, c: '#fff0c0', z: 0.10, solid: false }
     ];
     const flames = [];
     for (let i = 0; i < layers.length; i++) {
       const L = layers[i];
-      const mat = addMat(fTex, L.c, L.o, true);
+      const mat = addMat(fTex, L.c, L.o, !L.solid, L.solid);
       const quad = new pc.Entity('flame' + i);
       quad.addComponent('render', { type: 'plane', material: mat, castShadows: false, receiveShadows: false });
       // a pc plane is authored in XZ with +Y as its normal: the flame's HEIGHT is the local Z,
@@ -129,7 +133,7 @@
     // from any camera angle instead of a card that vanishes edge-on
     for (let i = 0; i < 2; i++) {
       const L = layers[i];
-      const mat = addMat(fTex, L.c, L.o * 0.75, true);
+      const mat = addMat(fTex, L.c, L.o, false, true);
       const quad = new pc.Entity('flameX' + i);
       quad.addComponent('render', { type: 'plane', material: mat, castShadows: false, receiveShadows: false });
       quad.setLocalScale(L.w * 0.85, 1, L.h * 0.92);
@@ -138,6 +142,52 @@
       holder.addChild(quad);
       flames.push({ e: quad, base: L.h * 0.92, ph: 1.3 + i * 2.7, crossed: true });
     }
+
+    // a dark ember bed under the flames: without it the cards end on a hard cut line
+    const bedMat = new pc.StandardMaterial();
+    bedMat.useMetalness = true;
+    bedMat.metalness = 0.0;
+    bedMat.gloss = 0.15;
+    bedMat.diffuse = new pc.Color().fromString('#241610');
+    bedMat.emissive = new pc.Color().fromString('#8a2400');
+    bedMat.emissiveIntensity = 0.55;
+    bedMat.update();
+    const bed = new pc.Entity('fire-bed');
+    bed.addComponent('model', { type: 'cylinder', castShadows: false });
+    bed.model.material = bedMat;
+    bed.setLocalScale(1.24, 0.16, 1.24);
+    bed.setLocalPosition(0, -0.26, 0);
+    holder.addChild(bed);
+
+    // charred logs, crossed under the flames so the fire has something to burn
+    const logMat = new pc.StandardMaterial();
+    logMat.useMetalness = true;
+    logMat.metalness = 0.0;
+    logMat.gloss = 0.10;
+    logMat.diffuse = new pc.Color().fromString('#2e2018');
+    logMat.emissive = new pc.Color().fromString('#5c1a00');
+    logMat.emissiveIntensity = 0.35;
+    logMat.update();
+    const logGeo = [[0, -0.16, 0, 0, 22], [0, -0.10, 0, 0, -34], [0.18, -0.05, 0.10, 14, 64], [-0.16, -0.05, -0.12, -12, 78]];
+    for (let i = 0; i < logGeo.length; i++) {
+      const L = logGeo[i];
+      const lg = new pc.Entity('fire-log' + i);
+      lg.addComponent('model', { type: 'cylinder', castShadows: false });
+      lg.model.material = logMat;
+      lg.setLocalScale(0.17, 1.15, 0.17);
+      lg.setLocalEulerAngles(L[3], L[4], 90);
+      lg.setLocalPosition(L[0], L[1], L[2]);
+      holder.addChild(lg);
+    }
+
+    // a warm pool on the cobbles: the decal is what makes the bench and the near stones read as lit
+    const decalMat = addMat(glowTex(), '#ff7a26', 0.16, true);
+    const decal = new pc.Entity('fire-decal');
+    decal.addComponent('render', { type: 'plane', material: decalMat, castShadows: false, receiveShadows: false });
+    decal.setLocalScale(3.2, 3.2, 1);
+    decal.setLocalEulerAngles(-90, 0, 0);
+    decal.setPosition(base.x, base.y + 0.035, base.z);
+    B.worldRoot.addChild(decal);
 
     // soft glow: kept off, at this distance it read as a red bar across the frame
     const glowMat = addMat(glowTex(), '#ff9a3c', 0.22, true);
@@ -157,7 +207,7 @@
     for (let i = 0; i < n; i++) {
       const e = new pc.Entity('ember' + i);
       e.addComponent('render', { type: 'plane', material: eMat, castShadows: false, receiveShadows: false });
-      const s = 0.05 + rand() * 0.06;
+      const s = 0.03 + rand() * 0.035;
       e.setLocalScale(s, s, 1);
       holder.addChild(e);
       embers.push({ e: e, t: rand(), sp: 0.35 + rand() * 0.45, r: 0.22 + rand() * 0.5,
@@ -201,14 +251,14 @@
     // a real warm light so the flame colours the ground instead of only sitting on it
     const lamp = new pc.Entity('fire-light');
     lamp.addComponent('light', {
-      type: 'omni', color: new pc.Color(1.0, 0.52, 0.20), intensity: 0.75,
-      range: 6.5, castShadows: false
+      type: 'omni', color: new pc.Color(1.0, 0.55, 0.24), intensity: 0.55,
+      range: 3.2, castShadows: false
     });
     lamp.setLocalPosition(0, 1.1, 0);
     holder.addChild(lamp);
     app.on('update', function () {
       const t = performance.now() * 0.001;
-      lamp.light.intensity = 0.68 + 0.16 * Math.sin(t * 7.3) + 0.07 * Math.sin(t * 13.1);
+      lamp.light.intensity = 0.50 + 0.12 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 13.1);
     });
   });
 })();
