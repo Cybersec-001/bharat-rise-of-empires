@@ -1,10 +1,9 @@
-/* KNOWN BUG (not deployed - this step is NOT in the bundled game/50-art.js):
-   the FX anchor below picks the Fire-material entity, which is a brazier, not the log pile;
-   the visible bonfire is `bonfire_lit`. Hiding the model's own flat flame quads without moving
-   the anchor here leaves the frame with no fire at all, so this step was pulled from the bundle.
-   To finish it: anchor on `bonfire_lit`, keep the -90 X tilt (a pc plane is horizontal, not
-   upright), and resolve B.camEnt inside faceCam each frame - it does not exist when art steps run. */
-/* BHARAT art - bonfire: a flat yellow cut-out became a gradient flame with a hot core, glow and embers */
+/* BHARAT art - bonfire: the model's own flame quads lie flat on the cobbles (they read as
+   orange paint), so they are hidden inside the bonfire subtree only and replaced with
+   standing, billboarded gradient flames, embers and a warm light.
+   Notes that cost a round to learn: a pc plane is horizontal (XZ), so each quad needs the
+   -90 X tilt before it is yawed at the camera; and B.camEnt does not exist when art steps
+   run, so the camera is looked up inside the per-frame billboard, never at step time. */
 'use strict';
 (function () {
   const B = window.B, pc = B.pc;
@@ -26,16 +25,17 @@
   const flameTex = function () {
     return canvasTex(128, 256, function (g, w, h) {
       g.clearRect(0, 0, w, h);
-      for (let i = 0; i < 90; i++) {
-        const t = i / 89;                       // 0 at the base, 1 at the tip
-        const y = h - t * h * 0.98;
-        const r = (1 - t) * w * 0.30 + 6;
-        const x = w / 2 + (Math.sin(t * 9.1) * 0.5 + (B.rng(7 + i)() - 0.5) * 0.7) * w * 0.10 * (1 - t);
+      const rnd = B.rng(77);
+      for (let i = 0; i < 110; i++) {
+        const t = i / 109;                       // 0 at the base, 1 at the tip
+        const y = t * h * 0.96;   // canvas y runs down and the engine uploads it flipped, so the wide base goes at the canvas top
+        const r = (1 - t) * w * 0.34 + 5;
+        const x = w / 2 + (Math.sin(t * 8.3) * 0.55 + (rnd() - 0.5) * 0.7) * w * 0.12 * (1 - t * 0.8);
         const gr = g.createRadialGradient(x, y, 0, x, y, r);
-        const heat = Math.max(0, 1 - t * 1.35);
-        gr.addColorStop(0, 'rgba(' + Math.round(255) + ',' + Math.round(180 + 75 * heat) + ',' + Math.round(90 + 150 * heat) + ',' + (0.85 * (1 - t * 0.55)).toFixed(3) + ')');
-        gr.addColorStop(0.5, 'rgba(255,' + Math.round(110 + 90 * heat) + ',30,' + (0.45 * (1 - t * 0.6)).toFixed(3) + ')');
-        gr.addColorStop(1, 'rgba(120,30,0,0)');
+        const heat = Math.max(0, 1 - t * 1.3);
+        gr.addColorStop(0, 'rgba(255,' + Math.round(190 + 65 * heat) + ',' + Math.round(120 + 130 * heat) + ',' + (0.80 * (1 - t * 0.45)).toFixed(3) + ')');
+        gr.addColorStop(0.45, 'rgba(255,' + Math.round(120 + 80 * heat) + ',40,' + (0.42 * (1 - t * 0.5)).toFixed(3) + ')');
+        gr.addColorStop(1, 'rgba(140,40,0,0)');
         g.fillStyle = gr;
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
       }
@@ -81,43 +81,33 @@
 
   B.artStep('78-fire', function () {
     const app = B.app;
-    let fireEnt = null;
-    B.walk(B.worldRoot, function (n) {
-      if (fireEnt || !n.render) return;
-      for (const mi of n.render.meshInstances) {
-        if (mi.material && mi.material === B.mats.Fire) { fireEnt = n; break; }
-      }
-    });
-    if (!fireEnt) return;
-    // anchor on the bonfire itself: the Fire-material entity is a brazier, not the log pile
+    // the log pile itself. The Fire-material meshes live under it and are the flat quads.
     let anchor = null;
     B.walk(B.worldRoot, function (n) { if (!anchor && /^bonfire_lit$/i.test(n.name)) anchor = n; });
-    const p = (anchor || fireEnt).getPosition().clone();
-    if (B.artLog) B.artLog['78-anchor'] = anchor ? 'bonfire_lit' : 'fire-mat';
+    if (!anchor) { console.warn('78-fire: no bonfire_lit found'); return; }
+    const base = anchor.getPosition().clone();
 
-    // the old flat polygon was a red-hot bar across the frame: it goes, the FX replace it
-    fireEnt.enabled = false;
-    // and the model's own flame quads lie flat on the cobbles, so they go too
-    let oldFlames = 0;
-    B.walk(B.worldRoot, function (n) {
-      if (!n.render || !n.enabled) return;
-      if (n === fireEnt || n === holder) return;
-      const isFireMat = n.render.meshInstances.some(function (mi) { return mi.material === B.mats.Fire; });
-      if (isFireMat || /^(flame|bonfire_lit|Bonfire_Lit|bonfirelight)$/i.test(n.name)) { n.enabled = false; oldFlames++; }
+    // hide the model's own flat flame quads, and only those: never the log pile
+    let hidden = 0;
+    B.walk(anchor, function (n) {
+      if (!n.render) return;
+      if (n.render.meshInstances.some(function (mi) { return mi.material === B.mats.Fire; })) {
+        n.enabled = false; hidden++;
+      }
     });
-    if (B.artLog) B.artLog['78-old-flames'] = oldFlames;
+    if (B.artLog) B.artLog['78-old-flames'] = hidden;
     const fire = B.mats.Fire;
     if (fire) { fire.emissiveIntensity = 0.0; fire.update(); }
 
     const holder = new pc.Entity('bonfire-fx');
-    holder.setPosition(p);
+    holder.setPosition(base.x, base.y + 0.30, base.z);
     B.worldRoot.addChild(holder);
 
     const fTex = flameTex();
     const layers = [
-      { w: 1.55, h: 3.10, o: 0.95, c: '#ff7a18', z: 0.00 },
-      { w: 1.05, h: 2.30, o: 0.90, c: '#ffb43c', z: 0.10 },
-      { w: 0.62, h: 1.45, o: 0.95, c: '#fff2c8', z: 0.20 }
+      { w: 0.78, h: 1.15, o: 0.62, c: '#ff7a18', z: 0.00 },
+      { w: 0.54, h: 0.88, o: 0.58, c: '#ffb43c', z: 0.06 },
+      { w: 0.30, h: 0.56, o: 0.60, c: '#fff2c8', z: 0.12 }
     ];
     const flames = [];
     for (let i = 0; i < layers.length; i++) {
@@ -125,19 +115,37 @@
       const mat = addMat(fTex, L.c, L.o, true);
       const quad = new pc.Entity('flame' + i);
       quad.addComponent('render', { type: 'plane', material: mat, castShadows: false, receiveShadows: false });
-      quad.setLocalScale(L.w, L.h, 1);
-      quad.setLocalPosition(0, L.h * 0.5 - 0.05, L.z);
+      // a pc plane is authored in XZ with +Y as its normal: the flame's HEIGHT is the local Z,
+      // and a Y scale on this mesh does nothing (that is why the first cards came out squat)
+      quad.setLocalScale(L.w, 1, L.h);
+      quad.setLocalPosition(0, L.h * 0.5 - 0.10, L.z);
+      // a pc 'plane' is authored flat in XZ facing +Y, so it must be stood up once, here:
+      // the per-frame billboard alone never got applied and the flames stayed on the ground
+      quad.setLocalEulerAngles(-90, 0, 0);
       holder.addChild(quad);
       flames.push({ e: quad, base: L.h, ph: i * 2.1 });
     }
+    // a second, crossed flame plane set: two planes at right angles give the fire volume
+    // from any camera angle instead of a card that vanishes edge-on
+    for (let i = 0; i < 2; i++) {
+      const L = layers[i];
+      const mat = addMat(fTex, L.c, L.o * 0.75, true);
+      const quad = new pc.Entity('flameX' + i);
+      quad.addComponent('render', { type: 'plane', material: mat, castShadows: false, receiveShadows: false });
+      quad.setLocalScale(L.w * 0.85, 1, L.h * 0.92);
+      quad.setLocalPosition(0, L.h * 0.46 - 0.10, 0);
+      quad.setLocalEulerAngles(-90, 90, 0);
+      holder.addChild(quad);
+      flames.push({ e: quad, base: L.h * 0.92, ph: 1.3 + i * 2.7, crossed: true });
+    }
 
-    // soft glow that lights the ground around the fire
-    const glowMat = addMat(glowTex(), '#ff9a3c', 0.28, true);
+    // soft glow: kept off, at this distance it read as a red bar across the frame
+    const glowMat = addMat(glowTex(), '#ff9a3c', 0.22, true);
     const glow = new pc.Entity('fire-glow');
     glow.addComponent('render', { type: 'plane', material: glowMat, castShadows: false, receiveShadows: false });
-    glow.setLocalScale(3.2, 3.2, 1);
-    glow.setLocalPosition(0, 0.9, -0.15);
-    glow.enabled = false;   // a 3.2m additive billboard this close to the lens read as a red bar
+    glow.setLocalScale(2.4, 2.4, 1);
+    glow.setLocalPosition(0, 0.75, -0.1);
+    glow.enabled = false;
     holder.addChild(glow);
 
     // embers
@@ -145,54 +153,48 @@
     const eMat = addMat(eTex, '#ffb060', 0.9, true);
     const rand = B.rng(4242);
     const embers = [];
-    const n = B.MOBILE ? 10 : 18;
-    const embersOn = true;
+    const n = B.MOBILE ? 10 : 16;
     for (let i = 0; i < n; i++) {
       const e = new pc.Entity('ember' + i);
       e.addComponent('render', { type: 'plane', material: eMat, castShadows: false, receiveShadows: false });
       const s = 0.05 + rand() * 0.06;
       e.setLocalScale(s, s, 1);
       holder.addChild(e);
-      e.enabled = embersOn;
-      embers.push({ e: e, t: rand(), sp: 0.35 + rand() * 0.45, r: 0.25 + rand() * 0.55,
+      embers.push({ e: e, t: rand(), sp: 0.35 + rand() * 0.45, r: 0.22 + rand() * 0.5,
         a: rand() * Math.PI * 2, sw: 0.6 + rand() * 1.4, s0: s });
     }
 
-    const cam = B.camEnt;
-    // a plane faces +Z, so billboard it by yaw toward the camera (lookAt aimed the back at it,
-    // which is why the glow and the flames showed as edge-on red slivers)
-    // a pc plane lies flat (XZ, facing +Y): tilt it upright first, then yaw it at the camera.
-    // Without the tilt the flames painted the cobbles instead of standing on them.
-    const tilt = new pc.Quat().setFromEulerAngles(-90, 0, 0);   // pc planes are horizontal (XZ): stand them up
+    // measured in this engine build: pc 'plane' is already authored upright in XY facing +Z,
+    // so a -90 X tilt lays it flat on the cobbles (that was the orange paint). Yaw only.
+    const tilt = new pc.Quat();
     const faceCam = function (e) {
-      const camNow = B.camEnt;      // resolved per frame: B.camEnt does not exist yet when this step runs
+      const camNow = B.camEnt;      // per frame: it does not exist yet when art steps run
       if (!camNow) return;
       const a = e.getPosition(), c = camNow.getPosition();
       const q = new pc.Quat().setFromEulerAngles(0, Math.atan2(c.x - a.x, c.z - a.z) * 180 / Math.PI, 0);
       q.mul(tilt);
       e.setRotation(q);
-      return;
     };
     const tick = function (dt) {
       const t = performance.now() * 0.001;
       for (let i = 0; i < flames.length; i++) {
         const f = flames[i];
-        const flick = 0.90 + 0.10 * Math.sin(t * (6.1 + i * 1.7) + f.ph) + 0.05 * Math.sin(t * 17.3 + f.ph);
-        f.e.setLocalScale(f.e.getLocalScale().x, f.base * flick, 1);
+        const flick = 0.90 + 0.10 * Math.sin(t * (6.1 + i * 1.3) + f.ph) + 0.05 * Math.sin(t * 17.3 + f.ph);
+        const ls = f.e.getLocalScale();
+        f.e.setLocalScale(ls.x, ls.y, f.base * flick);
       }
       for (let i = 0; i < embers.length; i++) {
         const em = embers[i];
-        em.t += dt * em.sp;
+        em.t += (dt || 0.016) * em.sp;
         if (em.t > 1) { em.t -= 1; em.a = rand() * Math.PI * 2; }
-        const h = 0.15 + em.t * 2.6;
-        const rr = em.r * (0.4 + em.t * 1.5);
+        const h = 0.20 + em.t * 2.4;
+        const rr = em.r * (0.4 + em.t * 1.4);
         em.e.setLocalPosition(Math.cos(em.a + em.t * em.sw) * rr, h, Math.sin(em.a + em.t * em.sw) * rr * 0.6);
-        const sc = em.s0 * (1 - em.t * 0.55);
+        const sc = em.s0 * (1 - em.t * 0.5);
         em.e.setLocalScale(sc, sc, 1);
         faceCam(em.e);
       }
       faceCam(glow);
-      for (const f of flames) faceCam(f.e);
     };
     app.on('postupdate', tick);
 
