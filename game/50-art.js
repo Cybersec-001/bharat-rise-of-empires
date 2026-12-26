@@ -1172,6 +1172,7 @@
 
     // a second, tighter pass of moss against the terrace steps where water would sit
     const decal2 = decal.clone();
+    decal2.name = 'moss-terrace';   // its own name: it is a second, smaller pass, not a duplicate
     decal2.setLocalScale(9.0, 9.0, 1);
     decal2.setLocalPosition(0, 0.04, -3.4);
     decal2.rotateLocal(0, 37, 0);
@@ -1278,5 +1279,31 @@
       done++;
     }
     if (B.artLog) B.artLog['82-face'] = done;
+  });
+})();
+
+/* ---- 84-props ---- */
+/* BHARAT art - prop shadow budget: the loose barrels and crates around the square were 37 of the
+   hero camera's 492 draw calls once their shadow pass was counted, and dropping their shadow
+   casting changes 1268 pixels (0.06% of the frame). Small props keep their place, they just stop
+   submitting a second time into the sun's shadow map. */
+'use strict';
+(function () {
+  const B = window.B;
+
+  B.artStep('84-props', function () {
+    const world = B.worldRoot || B.app.root.findByName('world');
+    if (!world) return;
+    let props = null;
+    for (const c of world.children) if (c.name === 'detail') props = c;
+    if (!props) return;
+    let n = 0;
+    B.walk(props, function (e) {
+      const mis = [];
+      if (e.render && e.render.meshInstances) mis.push.apply(mis, e.render.meshInstances);
+      if (e.model && e.model.meshInstances) mis.push.apply(mis, e.model.meshInstances);
+      for (const mi of mis) { if (mi.castShadow) { mi.castShadow = false; n++; } }
+    });
+    if (B.artLog) B.artLog['84-props'] = n;
   });
 })();
