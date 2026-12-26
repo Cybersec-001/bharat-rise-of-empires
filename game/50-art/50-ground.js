@@ -23,7 +23,10 @@
           m.diffuse = new pc.Color().fromString('#cfc4b0');
           m.diffuseMap = set.color;
           m.diffuseMapTiling = new pc.Vec2(11, 11);
-          if (set.normal) { m.normalMap = set.normal; m.normalMapTiling = new pc.Vec2(11, 11); m.bumpiness = 1.15; }
+          // ray-picked the speckles: every speckle pixel hits the plaza mesh itself, not a decal. The
+          // normal map at bumpiness 1.15 tilts facets into the sun at grazing angles and those facets
+          // blow out to white; at 0.1 the field is gone and the cobble relief still reads.
+          if (set.normal) { m.normalMap = set.normal; m.normalMapTiling = new pc.Vec2(11, 11); m.bumpiness = 0.1; }
           if (set.gloss) { m.glossMap = set.gloss; m.glossMapTiling = new pc.Vec2(11, 11); m.glossInvert = true; }
           B.artPOM(m, set, 0.45);
         }
