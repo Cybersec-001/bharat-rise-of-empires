@@ -13,6 +13,9 @@
   const EYE_R = 0.024;
   const MOUTH_Y = 0.055;
   const MOUTH_W = 0.030;
+  const LID_Y = 0.011;      // how far the lid rides over the top of the eye
+  const BROW_Y = 0.034;     // brow sits above the eye
+  const HL_R = 0.007;       // catchlight
 
   function chainScale(n) {
     let s = 1;
@@ -32,7 +35,15 @@
 
   B.artStep('82-face', function () {
     const eyeMat = mat('#1b1410');
-    const mouthMat = mat('#5b2f28');
+    const lidMat = mat('#6d3f28');
+    const browMat = mat('#4a2718');
+    const mouthMat = mat('#3a1f1a');
+    const hlMat = new pc.StandardMaterial();
+    hlMat.useLighting = false;
+    hlMat.diffuse = new pc.Color(0, 0, 0);
+    hlMat.emissive = new pc.Color(1, 0.98, 0.94);
+    hlMat.emissiveIntensity = 0.85;
+    hlMat.update();
     let done = 0;
     for (const actor of B.actors) {
       const head = actor.model.findByName('Head');
@@ -46,11 +57,37 @@
         e.setLocalScale(EYE_R * 2 * k, EYE_R * 2 * k, EYE_R * k);
         e.setLocalPosition(side * EYE_X * k, EYE_Y * k, EYE_Z * k);
         head.addChild(e);
+
+        // a lid over the top of the eye: turns the flat disc into an almond and gives it a shape
+        const lid = new pc.Entity('eyelid');
+        lid.addComponent('model', { type: 'sphere', castShadows: false });
+        lid.model.material = lidMat;
+        lid.setLocalScale(EYE_R * 2.25 * k, EYE_R * 1.15 * k, EYE_R * 1.35 * k);
+        lid.setLocalPosition(side * EYE_X * k, (EYE_Y + LID_Y) * k, EYE_Z * k);
+        lid.setLocalEulerAngles(0, 0, side * -7);
+        head.addChild(lid);
+
+        // catchlight at the upper outer corner, so the eye is not a dead black hole
+        const hl = new pc.Entity('eyelight');
+        hl.addComponent('model', { type: 'sphere', castShadows: false });
+        hl.model.material = hlMat;
+        hl.setLocalScale(HL_R * 2 * k, HL_R * 2 * k, HL_R * k);
+        hl.setLocalPosition((side * EYE_X + side * 0.007) * k, (EYE_Y + 0.007) * k, (EYE_Z + 0.020) * k);
+        head.addChild(hl);
+
+        // brow
+        const bw = new pc.Entity('brow');
+        bw.addComponent('model', { type: 'box', castShadows: false });
+        bw.model.material = browMat;
+        bw.setLocalScale(0.058 * k, 0.009 * k, 0.012 * k);
+        bw.setLocalPosition(side * EYE_X * k, (EYE_Y + BROW_Y) * k, (EYE_Z - 0.012) * k);
+        bw.setLocalEulerAngles(0, 0, side * 9);
+        head.addChild(bw);
       }
       const mo = new pc.Entity('mouth');
       mo.addComponent('model', { type: 'box', castShadows: false });
       mo.model.material = mouthMat;
-      mo.setLocalScale(MOUTH_W * 2 * k, 0.008 * k, 0.010 * k);
+      mo.setLocalScale(MOUTH_W * 2 * k, 0.0045 * k, 0.008 * k);
       mo.setLocalPosition(0, MOUTH_Y * k, EYE_Z * k * 0.98);
       head.addChild(mo);
       done++;
