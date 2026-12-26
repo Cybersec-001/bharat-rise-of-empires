@@ -27,7 +27,12 @@
           if (set.gloss) { m.glossMap = set.gloss; m.glossMapTiling = new pc.Vec2(11, 11); m.glossInvert = true; }
           B.artPOM(m, set, 0.45);
         }
-        matte(m, 0.03);
+        // the white speckle field across the square was specular fireflies: a metalness workflow
+        // with metalness 0 has almost no specular lobe, which is what kills them
+        m.useMetalness = true;
+        m.metalness = 0.0;
+        m.glossMap = null;
+        matte(m, 0.02);
       }
       if (e.name === 'path_straight') {
         B.artMeshes(e, function (mi) {
