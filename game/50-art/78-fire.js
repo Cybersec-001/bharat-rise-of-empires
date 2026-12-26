@@ -181,7 +181,7 @@
     }
 
     // a warm pool on the cobbles: the decal is what makes the bench and the near stones read as lit
-    const decalMat = addMat(glowTex(), '#ff9a4e', 0.07, true);
+    const decalMat = addMat(glowTex(), '#ff9a4e', 0.03, true);
     const decal = new pc.Entity('fire-decal');
     decal.addComponent('render', { type: 'plane', material: decalMat, castShadows: false, receiveShadows: false });
     decal.setLocalScale(3.2, 3.2, 1);
