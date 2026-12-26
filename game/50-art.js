@@ -325,37 +325,48 @@
 })();
 
 /* ---- 30-hero-grip ---- */
-/* BHARAT art - sword grip: the hand must hold the hilt, not float beside it */
+/* BHARAT art - sword grip: the hand must hold the hilt, and the blade must be sword-sized.
+   The palm sits under a skinned armature, so its accumulated scale is not a reliable
+   multiplier. Instead the weapon is driven in world space from the palm each frame:
+   exact length, exact position, no unit guessing. */
 'use strict';
 (function () {
   const B = window.B, pc = B.pc;
 
-  // metres along the hilt, measured from the pommel, and a small twist so the blade
-  // leaves the fist at the angle the idle clip was authored for
-  const GRIP = { y: 0.13, z: 0.015, rx: 0, ry: 0, rz: 0 };
+  // metres from the pommel to where the fist closes, and a small twist so the blade
+  // leaves the hand at the angle the idle clip was authored for
+  const GRIP_Y = 0.13;
+  const TWIST = { x: 0, y: 0, z: 0 };
 
   function fix(actor) {
     if (!actor || !actor.weapon || !actor.cfg || !actor.cfg.weapon) return false;
     const palm = actor.model.findByName('Palm.R');
     if (!palm) return false;
     const w = actor.weapon;
-
-    // the armature is authored at 100x, so a metre offset inside it became metres of drift.
-    // an anchor that cancels the inherited scale makes the offsets below real metres.
-    let k = 1, e = palm;
-    while (e) { const s = e.getLocalScale(); k *= s.x; e = e.parent; }
-    const anchor = new pc.Entity('grip');
-    anchor.setLocalScale(1 / k, 1 / k, 1 / k);
-    palm.addChild(anchor);
-    anchor.addChild(w);
-
     const b = B.manifest[actor.cfg.weapon].bounds;
     const dy = b[4] - b[1];
     const len = actor.cfg.weaponLength || 1.1;
-    const t = len / dy;
-    w.setLocalScale(t, t, t);
-    w.setLocalPosition(0, -GRIP.y, GRIP.z);
-    w.setLocalEulerAngles(GRIP.rx, GRIP.ry, GRIP.rz);
+
+    // own the weapon in world space: its holder scale is now the only scale that matters
+    B.app.root.addChild(w);
+    w.setLocalScale(len / dy, len / dy, len / dy);
+    // the model's origin is its base, so lift it by the grip distance along its own axis
+    const grip = new pc.Vec3(0, -GRIP_Y, 0);
+    const palmPos = new pc.Vec3();
+    const palmRot = new pc.EulerAngles();
+
+    B.app.on('postupdate', function () {
+      if (!palm.enabled || !actor.root.enabled) { w.enabled = false; return; }
+      w.enabled = true;
+      palm.getPosition(palmPos);
+      const e = palm.getEulerAngles();
+      w.setEulerAngles(e.x + TWIST.x, e.y + TWIST.y, e.z + TWIST.z);
+      // offset along the blade's own up axis, so the fist closes on the hilt
+      const m = w.getWorldTransform();
+      const up = new pc.Vec3(0, 1, 0);
+      m.transformVector(up, up);
+      w.setPosition(palmPos.x - up.x * GRIP_Y, palmPos.y - up.y * GRIP_Y, palmPos.z - up.z * GRIP_Y);
+    });
     return true;
   }
 
@@ -705,5 +716,288 @@
         mat.opacity = 0.55;
       }
     });
+  });
+})();
+
+/* ---- 78-fire ---- */
+/* BHARAT art - bonfire: a flat yellow cut-out became a gradient flame with a hot core, glow and embers */
+'use strict';
+(function () {
+  const B = window.B, pc = B.pc;
+
+  const canvasTex = function (w, h, draw) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new pc.Texture(B.app.graphicsDevice, {
+      width: w, height: h, format: pc.PIXELFORMAT_RGBA8, mipmaps: true,
+      minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR, magFilter: pc.FILTER_LINEAR,
+      addressU: pc.ADDRESS_CLAMP_TO_EDGE, addressV: pc.ADDRESS_CLAMP_TO_EDGE
+    });
+    t.setSource(c);
+    return t;
+  };
+
+  // flame: white-hot core, yellow body, orange edge, feathered tip
+  const flameTex = function () {
+    return canvasTex(128, 256, function (g, w, h) {
+      g.clearRect(0, 0, w, h);
+      for (let i = 0; i < 90; i++) {
+        const t = i / 89;                       // 0 at the base, 1 at the tip
+        const y = h - t * h * 0.98;
+        const r = (1 - t) * w * 0.30 + 6;
+        const x = w / 2 + (Math.sin(t * 9.1) * 0.5 + (B.rng(7 + i)() - 0.5) * 0.7) * w * 0.10 * (1 - t);
+        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+        const heat = Math.max(0, 1 - t * 1.35);
+        gr.addColorStop(0, 'rgba(' + Math.round(255) + ',' + Math.round(180 + 75 * heat) + ',' + Math.round(90 + 150 * heat) + ',' + (0.85 * (1 - t * 0.55)).toFixed(3) + ')');
+        gr.addColorStop(0.5, 'rgba(255,' + Math.round(110 + 90 * heat) + ',30,' + (0.45 * (1 - t * 0.6)).toFixed(3) + ')');
+        gr.addColorStop(1, 'rgba(120,30,0,0)');
+        g.fillStyle = gr;
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+    });
+  };
+
+  const glowTex = function () {
+    return canvasTex(128, 128, function (g, w, h) {
+      const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      gr.addColorStop(0, 'rgba(255,190,110,0.95)');
+      gr.addColorStop(0.35, 'rgba(255,120,30,0.42)');
+      gr.addColorStop(1, 'rgba(255,90,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    });
+  };
+
+  const emberTex = function () {
+    return canvasTex(32, 32, function (g, w, h) {
+      const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      gr.addColorStop(0, 'rgba(255,230,170,1)');
+      gr.addColorStop(0.4, 'rgba(255,140,40,0.75)');
+      gr.addColorStop(1, 'rgba(255,90,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    });
+  };
+
+  const addMat = function (tex, color, opacity, additive) {
+    const m = new pc.StandardMaterial();
+    m.useLighting = false;
+    m.useSkybox = false;
+    m.diffuse = new pc.Color(0, 0, 0);
+    m.emissive = new pc.Color().fromString(color);
+    m.emissiveMap = tex;
+    m.opacityMap = tex;
+    m.opacity = opacity;
+    m.depthWrite = false;
+    m.cull = pc.CULLFACE_NONE;
+    if (additive) { m.blendType = pc.BLEND_ADDITIVE; }
+    else { m.blendType = pc.BLEND_NORMAL; m.alphaTest = 0.02; }
+    m.update();
+    return m;
+  };
+
+  B.artStep('78-fire', function () {
+    const app = B.app;
+    let fireEnt = null;
+    B.walk(B.worldRoot, function (n) {
+      if (fireEnt || !n.render) return;
+      for (const mi of n.render.meshInstances) {
+        if (mi.material && mi.material === B.mats.Fire) { fireEnt = n; break; }
+      }
+    });
+    if (!fireEnt) return;
+    const p = fireEnt.getPosition().clone();
+
+    // the old flat polygon was a red-hot bar across the frame: it goes, the FX replace it
+    fireEnt.enabled = false;
+    const fire = B.mats.Fire;
+    if (fire) { fire.emissiveIntensity = 0.0; fire.update(); }
+
+    const holder = new pc.Entity('bonfire-fx');
+    holder.setPosition(p);
+    B.worldRoot.addChild(holder);
+
+    const fTex = flameTex();
+    const layers = [
+      { w: 1.15, h: 2.35, o: 0.95, c: '#ff7a18', z: 0.00 },
+      { w: 0.80, h: 1.75, o: 0.90, c: '#ffb43c', z: 0.06 },
+      { w: 0.46, h: 1.05, o: 0.95, c: '#fff2c8', z: 0.12 }
+    ];
+    const flames = [];
+    for (let i = 0; i < layers.length; i++) {
+      const L = layers[i];
+      const mat = addMat(fTex, L.c, L.o, true);
+      const quad = new pc.Entity('flame' + i);
+      quad.addComponent('render', { type: 'plane', material: mat, castShadows: false, receiveShadows: false });
+      quad.setLocalScale(L.w, L.h, 1);
+      quad.setLocalPosition(0, L.h * 0.5 - 0.05, L.z);
+      holder.addChild(quad);
+      flames.push({ e: quad, base: L.h, ph: i * 2.1 });
+    }
+
+    // soft glow that lights the ground around the fire
+    const glowMat = addMat(glowTex(), '#ff9a3c', 0.28, true);
+    const glow = new pc.Entity('fire-glow');
+    glow.addComponent('render', { type: 'plane', material: glowMat, castShadows: false, receiveShadows: false });
+    glow.setLocalScale(3.2, 3.2, 1);
+    glow.setLocalPosition(0, 0.9, -0.15);
+    glow.enabled = false;   // a 3.2m additive billboard this close to the lens read as a red bar
+    holder.addChild(glow);
+
+    // embers
+    const eTex = emberTex();
+    const eMat = addMat(eTex, '#ffb060', 0.9, true);
+    const rand = B.rng(4242);
+    const embers = [];
+    const n = B.MOBILE ? 10 : 18;
+    const embersOn = false;
+    for (let i = 0; i < n; i++) {
+      const e = new pc.Entity('ember' + i);
+      e.addComponent('render', { type: 'plane', material: eMat, castShadows: false, receiveShadows: false });
+      const s = 0.05 + rand() * 0.06;
+      e.setLocalScale(s, s, 1);
+      holder.addChild(e);
+      e.enabled = embersOn;
+      embers.push({ e: e, t: rand(), sp: 0.35 + rand() * 0.45, r: 0.25 + rand() * 0.55,
+        a: rand() * Math.PI * 2, sw: 0.6 + rand() * 1.4, s0: s });
+    }
+
+    const cam = B.camEnt;
+    // a plane faces +Z, so billboard it by yaw toward the camera (lookAt aimed the back at it,
+    // which is why the glow and the flames showed as edge-on red slivers)
+    const faceCam = function (e) {
+      if (!cam) return;
+      const a = e.getPosition(), c = cam.getPosition();
+      e.setEulerAngles(0, Math.atan2(c.x - a.x, c.z - a.z) * 180 / Math.PI, 0);
+    };
+    const tick = function (dt) {
+      const t = performance.now() * 0.001;
+      for (let i = 0; i < flames.length; i++) {
+        const f = flames[i];
+        const flick = 0.90 + 0.10 * Math.sin(t * (6.1 + i * 1.7) + f.ph) + 0.05 * Math.sin(t * 17.3 + f.ph);
+        f.e.setLocalScale(f.e.getLocalScale().x, f.base * flick, 1);
+      }
+      for (let i = 0; i < embers.length; i++) {
+        const em = embers[i];
+        em.t += dt * em.sp;
+        if (em.t > 1) { em.t -= 1; em.a = rand() * Math.PI * 2; }
+        const h = 0.15 + em.t * 2.6;
+        const rr = em.r * (0.4 + em.t * 1.5);
+        em.e.setLocalPosition(Math.cos(em.a + em.t * em.sw) * rr, h, Math.sin(em.a + em.t * em.sw) * rr * 0.6);
+        const sc = em.s0 * (1 - em.t * 0.55);
+        em.e.setLocalScale(sc, sc, 1);
+        faceCam(em.e);
+      }
+      faceCam(glow);
+      for (const f of flames) faceCam(f.e);
+    };
+    app.on('postupdate', tick);
+
+    // a real warm light so the flame colours the ground instead of only sitting on it
+    const lamp = new pc.Entity('fire-light');
+    lamp.addComponent('light', {
+      type: 'omni', color: new pc.Color(1.0, 0.52, 0.20), intensity: 0.75,
+      range: 6.5, castShadows: false
+    });
+    lamp.setLocalPosition(0, 1.1, 0);
+    holder.addChild(lamp);
+    app.on('postupdate', function () {
+      const t = performance.now() * 0.001;
+      lamp.light.intensity = 0.68 + 0.16 * Math.sin(t * 7.3) + 0.07 * Math.sin(t * 13.1);
+    });
+  });
+})();
+
+/* ---- 79-moss ---- */
+/* BHARAT art - moss: the cobble joints were clean as a showroom floor; a disc decal lays moss along them */
+'use strict';
+(function () {
+  const B = window.B, pc = B.pc;
+
+  B.artStep('79-moss', function () {
+    let plaza = null;
+    B.walk(B.worldRoot, function (n) { if (!plaza && n.name === 'plaza') plaza = n; });
+    if (!plaza) return;
+
+    const S = 512;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, S, S);
+
+    const rand = B.rng(13579);
+    // moss creeping along the joints: short soft strokes on a jittered grid, denser toward the edges
+    for (let i = 0; i < 2600; i++) {
+      const a = rand() * Math.PI * 2;
+      const rr = Math.pow(rand(), 0.55) * 0.5 * S;
+      const x = S / 2 + Math.cos(a) * rr;
+      const y = S / 2 + Math.sin(a) * rr;
+      const edge = rr / (0.5 * S);                       // 0 centre, 1 rim
+      if (rand() > 0.30 + edge * 0.85) continue;         // moss favours the rim and shade
+      const w = 2 + rand() * 9;
+      const h = 1.5 + rand() * 4;
+      const rot = Math.round(rand() * 4) * Math.PI / 4;  // roughly along the cobble courses
+      const dark = rand() < 0.45;
+      g.save();
+      g.translate(x, y);
+      g.rotate(rot);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, Math.max(w, h));
+      if (dark) {
+        gr.addColorStop(0, 'rgba(46,64,30,' + (0.30 + rand() * 0.35).toFixed(2) + ')');
+        gr.addColorStop(1, 'rgba(46,64,30,0)');
+      } else {
+        gr.addColorStop(0, 'rgba(' + Math.round(96 + rand() * 40) + ',' + Math.round(120 + rand() * 45) + ',54,' + (0.22 + rand() * 0.30).toFixed(2) + ')');
+        gr.addColorStop(1, 'rgba(70,95,40,0)');
+      }
+      g.fillStyle = gr;
+      g.beginPath(); g.ellipse(0, 0, w, h, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+    // feather the rim so the decal never draws a hard circle on the grass
+    g.globalCompositeOperation = 'destination-in';
+    const mask = g.createRadialGradient(S / 2, S / 2, S * 0.30, S / 2, S / 2, S * 0.5);
+    mask.addColorStop(0, 'rgba(0,0,0,1)');
+    mask.addColorStop(0.82, 'rgba(0,0,0,0.75)');
+    mask.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = mask; g.fillRect(0, 0, S, S);
+    g.globalCompositeOperation = 'source-over';
+
+    const tex = new pc.Texture(B.app.graphicsDevice, {
+      width: S, height: S, format: pc.PIXELFORMAT_RGBA8, mipmaps: true,
+      minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR, magFilter: pc.FILTER_LINEAR,
+      addressU: pc.ADDRESS_CLAMP_TO_EDGE, addressV: pc.ADDRESS_CLAMP_TO_EDGE
+    });
+    tex.setSource(c);
+
+    const m = new pc.StandardMaterial();
+    m.useSkybox = false;
+    m.diffuse = new pc.Color().fromString('#8f9a70');
+    m.emissive = new pc.Color().fromString('#0d1408');
+    m.diffuseMap = tex;
+    m.opacityMap = tex;
+    m.opacity = 0.95;
+    m.gloss = 0.02;
+    m.specular = new pc.Color(0.03, 0.03, 0.02);
+    m.depthWrite = false;
+    m.blendType = pc.BLEND_NORMAL;
+    m.alphaTest = 0.02;
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -2;
+    m.polygonOffsetUnits = -2;
+    m.cull = pc.CULLFACE_NONE;
+    m.update();
+
+    const decal = new pc.Entity('moss-joints');
+    decal.addComponent('render', { type: 'plane', material: m, castShadows: false, receiveShadows: true });
+    decal.setLocalScale(19.6, 19.6, 1);
+    decal.setLocalEulerAngles(-90, 0, 0);
+    decal.setLocalPosition(0, 0.035, 0);
+    plaza.addChild(decal);
+
+    // a second, tighter pass of moss against the terrace steps where water would sit
+    const decal2 = decal.clone();
+    decal2.setLocalScale(9.0, 9.0, 1);
+    decal2.setLocalPosition(0, 0.04, -3.4);
+    decal2.rotateLocal(0, 37, 0);
+    plaza.addChild(decal2);
   });
 })();
