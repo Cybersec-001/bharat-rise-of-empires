@@ -159,14 +159,32 @@
       fire.update();
     }
 
-    // a thatch ridge along the top, so the roof is not two bare planes
+      // the two original roof planes stop short of each other and leave an open V at the ridge;
+      // lay a matching pair of thatch boards that actually meet on the ridge line (z -4.5, y 1.67)
+      for (const sgn of [-1, 1]) {
+        const pl = new pc.Entity('well_roof_plane');
+        pl.addComponent('model', { type: 'box' });
+        pl.model.material = thatch;
+        pl.setLocalPosition(0, 1.861, sgn * 0.259);
+        pl.setLocalEulerAngles(sgn * 44.3, 0, 0);
+        pl.setLocalScale(2.05, 0.076, 0.76);
+        well.addChild(pl);
+      }
+    // a thatch ridge along the top: a deep cap board so the two planes meet, not a thin bar above a gap
     if (roofMesh) {
-      const ridge = new pc.Entity('well_ridge');
-      ridge.addComponent('model', { type: 'box' });
-      ridge.model.material = thatch;
-      ridge.setLocalPosition(0, 2.12, 0);
-      ridge.setLocalScale(2.02, 0.11, 0.30);
-      well.addChild(ridge);
+      const cap = new pc.Entity('well_ridge_cap');
+      cap.addComponent('model', { type: 'box' });
+      cap.model.material = thatch;
+      cap.setLocalPosition(0, 2.05, 0);
+      cap.setLocalScale(2.10, 0.33, 0.56);
+      well.addChild(cap);
+      // a slim batten along the very top of the cap, so the ridge has an edge
+      const batten = new pc.Entity('well_ridge_batten');
+      batten.addComponent('model', { type: 'box' });
+      batten.model.material = wood;
+      batten.setLocalPosition(0, 2.23, 0);
+      batten.setLocalScale(2.16, 0.08, 0.15);
+      well.addChild(batten);
       // a straw skirt hanging off the eaves
       for (const s of [-1, 1]) {
         const skirt = new pc.Entity('well_eave');
@@ -175,6 +193,16 @@
         skirt.setLocalPosition(0, 1.55, s * 0.50);
         skirt.setLocalScale(2.0, 0.14, 0.06);
         well.addChild(skirt);
+      }
+      // braces from the post heads down onto the stone rim, so nothing stops in mid air
+      for (const sgn of [-1, 1]) {
+        const br = new pc.Entity('well_brace');
+        br.addComponent('model', { type: 'box' });
+        br.model.material = wood;
+        br.setLocalPosition(sgn * 0.78, 1.475, 0);
+        br.setLocalEulerAngles(0, 0, sgn * 28.4);
+        br.setLocalScale(0.10, 0.99, 0.10);
+        well.addChild(br);
       }
     }
   });
