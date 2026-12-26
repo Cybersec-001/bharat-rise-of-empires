@@ -85,6 +85,7 @@
 
     // a second, tighter pass of moss against the terrace steps where water would sit
     const decal2 = decal.clone();
+    decal2.name = 'moss-terrace';   // its own name: it is a second, smaller pass, not a duplicate
     decal2.setLocalScale(9.0, 9.0, 1);
     decal2.setLocalPosition(0, 0.04, -3.4);
     decal2.rotateLocal(0, 37, 0);
