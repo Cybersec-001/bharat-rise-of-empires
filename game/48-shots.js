@@ -13,7 +13,9 @@
     // the village well from a standing eye height, hero at the rim
     well: { tod: 0.30, fov: 48, hero: { x: 4.6, z: -3.0, yaw: -2.4 }, cam: { x: 2.9, y: 1.5, z: -1.3 }, look: { x: 0.3, y: 1.1, z: -4.7 } },
     // the hero's right hand on the sword hilt, front three-quarter
-    hero: { tod: 0.30, fov: 34, hero: { x: 0, z: 4, yaw: 3.35 }, cam: { x: 0.62, y: 1.12, z: 2.35 }, look: { x: 0.16, y: 0.96, z: 3.95 } },
+    // front three-quarter: the hero faces +z, so the camera sits in front of him at z>4.
+    // The old camera sat behind his back, which is why four rounds never saw the sword.
+    hero: { tod: 0.30, fov: 40, hero: { x: 0, z: 4, yaw: 3.35 }, cam: { x: 1.15, y: 1.42, z: 6.35 }, look: { x: 0.0, y: 1.02, z: 4.0 } },
     // the wide street from the south gate towards the temple
     street: { tod: 0.30, fov: 52, hero: { x: 0, z: 6.5, yaw: 3.14 }, cam: { x: 0, y: 2.6, z: 15.6 }, look: { x: 0.2, y: 1.7, z: -6.0 } }
   };
