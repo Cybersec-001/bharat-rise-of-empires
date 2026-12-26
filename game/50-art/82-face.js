@@ -7,10 +7,10 @@
   const B = window.B, pc = B.pc;
 
   // bone-local placement, in metres of world space (divided by the chain scale before use)
-  const EYE_X = 0.042;      // half the distance between the eyes
-  const EYE_Y = 0.105;      // above the bone origin
-  const EYE_Z = 0.088;      // out to the face; flip the sign if the eyes land on the back of the head
-  const EYE_R = 0.021;
+  const EYE_X = 0.056;      // half the distance between the eyes
+  const EYE_Y = 0.095;      // above the bone origin
+  const EYE_Z = 0.150;      // out to the face; flip the sign if the eyes land on the back of the head
+  const EYE_R = 0.024;
   const MOUTH_Y = 0.055;
   const MOUTH_W = 0.030;
 
