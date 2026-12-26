@@ -203,10 +203,13 @@
       let hand = null;
       B.walk(actor.model, (n) => { if (!hand && n.name && n.name.indexOf('Palm.L') === 0) hand = n; });
       if (hand) {
-        const k = 1 / (100 * 1.0);
-        bow.setLocalScale(0.9, 0.9, 0.9);
+        // the palm sits under a skinned armature authored at 100x, so the bow's local scale
+        // has to cancel the whole chain or it renders 20 m tall (the dark slab in the wide shot)
+        let chain = 1;
+        for (let c = hand; c; c = c.parent) chain *= Math.abs(c.getLocalScale().x) || 1;
+        const k = 1 / chain;
+        bow.setLocalScale(k, k, k);
         hand.addChild(bow);
-        void k;
       } else {
         actor.root.addChild(bow);
         bow.setLocalPosition(0.3, 1.2, 0.2);
