@@ -148,14 +148,14 @@
     bedMat.useMetalness = true;
     bedMat.metalness = 0.0;
     bedMat.gloss = 0.15;
-    bedMat.diffuse = new pc.Color().fromString('#241610');
-    bedMat.emissive = new pc.Color().fromString('#8a2400');
-    bedMat.emissiveIntensity = 0.55;
+    bedMat.diffuse = new pc.Color().fromString('#170e09');
+    bedMat.emissive = new pc.Color().fromString('#5c1400');
+    bedMat.emissiveIntensity = 0.30;
     bedMat.update();
     const bed = new pc.Entity('fire-bed');
     bed.addComponent('model', { type: 'cylinder', castShadows: false });
     bed.model.material = bedMat;
-    bed.setLocalScale(1.24, 0.16, 1.24);
+    bed.setLocalScale(1.05, 0.14, 1.05);
     bed.setLocalPosition(0, -0.26, 0);
     holder.addChild(bed);
 
@@ -181,10 +181,10 @@
     }
 
     // a warm pool on the cobbles: the decal is what makes the bench and the near stones read as lit
-    const decalMat = addMat(glowTex(), '#ff9a4e', 0.03, true);
+    const decalMat = addMat(glowTex(), '#ffb070', 0.30, false);   // non-additive: additive plus bloom saturated at any opacity
     const decal = new pc.Entity('fire-decal');
     decal.addComponent('render', { type: 'plane', material: decalMat, castShadows: false, receiveShadows: false });
-    decal.setLocalScale(3.2, 3.2, 1);
+    decal.setLocalScale(2.8, 2.8, 1);
     decal.setLocalEulerAngles(-90, 0, 0);
     decal.setPosition(base.x, base.y + 0.035, base.z);
     B.worldRoot.addChild(decal);
