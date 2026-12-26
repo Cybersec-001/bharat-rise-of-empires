@@ -573,6 +573,27 @@
       leaves.emissiveIntensity = 0.12 + low * warm;
       leaves.update();
     });
+
+    // trees: the pack lays them on an even ring in strict rotation of three kinds. Regroup them
+    // into a few uneven clumps with varied height and canopy width, so the treeline stops reading
+    // as a fence of identical trees.
+    const trees = [];
+    B.walk(B.worldRoot, function (e) { if (/^tree[0-9]+$/i.test(e.name)) trees.push(e); });
+    if (trees.length) {
+      const rnd = B.rng(20260101);
+      const clumps = [{ a: 0.35, r: 23 }, { a: 1.55, r: 31 }, { a: 2.75, r: 26 }, { a: 4.35, r: 34 }];
+      for (let i = 0; i < trees.length; i++) {
+        const t = trees[i];
+        const c = clumps[i % clumps.length];
+        const a = c.a + (rnd() - 0.5) * 0.70;
+        const r = c.r + (rnd() - 0.5) * 7;
+        t.setPosition(Math.cos(a) * r, 0, Math.sin(a) * r);
+        const sc = t.getLocalScale();
+        t.setLocalScale(sc.x * (0.80 + rnd() * 0.55), sc.y * (0.78 + rnd() * 0.80), sc.z * (0.80 + rnd() * 0.55));
+        t.setLocalEulerAngles(0, rnd() * 360, 0);
+      }
+      if (B.artLog) B.artLog['55-trees'] = trees.length;
+    }
   });
 })();
 
@@ -914,14 +935,14 @@
     bedMat.useMetalness = true;
     bedMat.metalness = 0.0;
     bedMat.gloss = 0.15;
-    bedMat.diffuse = new pc.Color().fromString('#241610');
-    bedMat.emissive = new pc.Color().fromString('#8a2400');
-    bedMat.emissiveIntensity = 0.55;
+    bedMat.diffuse = new pc.Color().fromString('#170e09');
+    bedMat.emissive = new pc.Color().fromString('#5c1400');
+    bedMat.emissiveIntensity = 0.30;
     bedMat.update();
     const bed = new pc.Entity('fire-bed');
     bed.addComponent('model', { type: 'cylinder', castShadows: false });
     bed.model.material = bedMat;
-    bed.setLocalScale(1.24, 0.16, 1.24);
+    bed.setLocalScale(1.05, 0.14, 1.05);
     bed.setLocalPosition(0, -0.26, 0);
     holder.addChild(bed);
 
@@ -947,10 +968,10 @@
     }
 
     // a warm pool on the cobbles: the decal is what makes the bench and the near stones read as lit
-    const decalMat = addMat(glowTex(), '#ff9a4e', 0.03, true);
+    const decalMat = addMat(glowTex(), '#ffb070', 0.30, false);   // non-additive: additive plus bloom saturated at any opacity
     const decal = new pc.Entity('fire-decal');
     decal.addComponent('render', { type: 'plane', material: decalMat, castShadows: false, receiveShadows: false });
-    decal.setLocalScale(3.2, 3.2, 1);
+    decal.setLocalScale(2.8, 2.8, 1);
     decal.setLocalEulerAngles(-90, 0, 0);
     decal.setPosition(base.x, base.y + 0.035, base.z);
     B.worldRoot.addChild(decal);
@@ -1173,6 +1194,7 @@
     hlMat.update();
     let done = 0;
     for (const actor of B.actors) {
+      const full = (actor === B.hero);   // lids and catchlights are close-up detail; raiders get the cheap face
       const head = actor.model.findByName('Head');
       if (!head) continue;
       const k = 1 / chainScale(head);
@@ -1186,6 +1208,7 @@
         head.addChild(e);
 
         // a lid over the top of the eye: turns the flat disc into an almond and gives it a shape
+        if (full) {
         const lid = new pc.Entity('eyelid');
         lid.addComponent('model', { type: 'sphere', castShadows: false });
         lid.model.material = lidMat;
@@ -1201,6 +1224,7 @@
         hl.setLocalScale(HL_R * 2 * k, HL_R * 2 * k, HL_R * k);
         hl.setLocalPosition((side * EYE_X + side * 0.007) * k, (EYE_Y + 0.007) * k, (EYE_Z + 0.020) * k);
         head.addChild(hl);
+        }
 
         // brow
         const bw = new pc.Entity('brow');
