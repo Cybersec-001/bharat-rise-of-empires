@@ -354,58 +354,88 @@
 
 /* ---- 30-hero-grip ---- */
 /* BHARAT art - sword grip: the hand must hold the hilt, and the blade must be sword-sized.
-   The palm sits under a skinned armature, so its accumulated scale is not a reliable
-   multiplier. Instead the weapon is driven in world space from the palm each frame:
-   exact length, exact position, no unit guessing. */
+   Measured on the rig (world axes, armature is authored at 100x):
+     Palm.R  pos (-0.298, 0.521, 4.026)
+             X (-0.225,-0.051,-0.973)  Y (-0.060,-0.998, 0.066)  Z (-0.972, 0.073, 0.221)
+   so the palm's +Y runs down the arm and the open fingers point at the ground. A sword cannot
+   be held by an open hand, so this step both drives the weapon and curls the finger bones
+   around the grip every frame (the animation rewrites the bones, so the curl is re-applied
+   after the clip each frame rather than once at build time). */
 'use strict';
 (function () {
   const B = window.B, pc = B.pc;
 
-  // metres from the pommel to where the fist closes, and a small twist so the blade
-  // leaves the hand at the angle the idle clip was authored for
-  const GRIP_Y = 0.13;
-  // the palm's own +Y runs down the arm, so an unrotated blade points at the ground and
-  // through it; a half turn brings the blade up out of the cobbles
-  const TWIST = { x: 165, y: 0, z: 0 };
+  const GRIP_CENTER = 0.125;   // metres from the pommel to the middle of the grip, inside the fist
+  const TILT = { x: -6, z: 8 }; // a small lean off vertical so it does not read as a pole
+  // two segments of finger (knuckle + mid joint) plus two of thumb, so the hand wraps the grip
+  const CURL = { knuckle: -52, fingers: -74, thumb: -46, thumb2: -42 };
+  // swing the whole hand out at the wrist so the blade clears the head silhouette
+  const WRIST = -26;
+  const FIST_IN = 0.02;        // pull the hilt in toward the palm so it sits inside the curl
 
   function fix(actor) {
     if (!actor || !actor.weapon || !actor.cfg || !actor.cfg.weapon) return false;
     const palm = actor.model.findByName('Palm.R');
     if (!palm) return false;
+    const knuckle = actor.model.findByName('MiddleHand.R');
+    const fingers = actor.model.findByName('Fingers.R');
+    const thumb = actor.model.findByName('Thumb.R');
+    const thumb2 = actor.model.findByName('Thumb2.R');
+
     const w = actor.weapon;
     const b = B.manifest[actor.cfg.weapon].bounds;
     const dy = b[4] - b[1];
     const len = actor.cfg.weaponLength || 1.1;
 
-    // own the weapon in world space: its holder scale is now the only scale that matters
-    B.app.root.addChild(w);
-    w.setLocalScale(len / dy, len / dy, len / dy);
-    // the model's origin is its base, so lift it by the grip distance along its own axis
-    const grip = new pc.Vec3(0, -GRIP_Y, 0);
-    const palmPos = new pc.Vec3();
-    const palmQuat = new pc.Quat();
 
-    // 'postupdate' never fires in this PlayCanvas build (measured: 0 in 1.5 s, while 'update'
-    // fires every frame), which is why the earlier version of this step did nothing at all
-    B.app.on('update', function () {
+    const palmPos = new pc.Vec3();
+    const fist = new pc.Vec3();
+    const tmpV = new pc.Vec3();
+    const up = new pc.Vec3();
+    const q = new pc.Quat();
+    const curlP = new pc.Quat().setFromEulerAngles(WRIST, 0, 0);
+    // the clip does not write the palm bone, so its rotation must not be compounded each frame
+    const restPalm = palm.getLocalRotation().clone();
+    const curlK = new pc.Quat().setFromEulerAngles(CURL.knuckle, 0, 0);
+    const curlF = new pc.Quat().setFromEulerAngles(CURL.fingers, 0, 0);
+    const curlT = new pc.Quat().setFromEulerAngles(CURL.thumb, 0, 0);
+    const curlT2 = new pc.Quat().setFromEulerAngles(CURL.thumb2, 0, 0);
+    const tmp = new pc.Quat();
+    const worldPos = new pc.Vec3();
+    const localPos = new pc.Vec3();
+    const pq = new pc.Quat();
+    const lq = new pc.Quat();
+    const pm = new pc.Mat4();
+    const target = new pc.Mat4();
+    const wScale = new pc.Vec3(len / dy, len / dy, len / dy);
+    const localScale = new pc.Vec3();
+
+    // the sword's origin is the pommel. Sit it 0.205 m down the arm from the palm (palm +Y runs
+    // down the arm) so the middle of the grip lands in the fist, and turn the blade to point up
+    // the arm: 1 palm-local unit is ~32.1 world units, hence the small numbers.
+    const LOCAL = { x: 0, y: 0.0064, z: 0.0006 };
+    w.setLocalPosition(LOCAL.x, LOCAL.y, LOCAL.z);
+    w.setLocalEulerAngles(180 + 4, 90, -6);   // +90 turns the flat of the blade to the camera
+
+    function tick() {
+      try {
       if (!palm.enabled || !actor.root.enabled) { w.enabled = false; return; }
       w.enabled = true;
-      // WORLD transform: getPosition()/getEulerAngles() are local to the armature, and using
-      // them put the blade at the world origin instead of in the fist
-      const wt = palm.getWorldTransform();
-      wt.getTranslation(palmPos);
-      // pc.Mat4 has no getRotation() in this build - that threw every frame and is why the
-      // step appeared to do nothing. Build the quaternion straight from the matrix instead.
-      palmQuat.setFromMat4(wt);
-      const e = palmQuat.getEulerAngles();
-      w.setPosition(palmPos.x, palmPos.y, palmPos.z);
-      w.setEulerAngles(e.x + TWIST.x, e.y + TWIST.y, e.z + TWIST.z);
-      // offset along the blade's own up axis, so the fist closes on the hilt
-      const m = w.getWorldTransform();
-      const up = new pc.Vec3(0, 1, 0);
-      m.transformVector(up, up);
-      w.setPosition(palmPos.x - up.x * GRIP_Y, palmPos.y - up.y * GRIP_Y, palmPos.z - up.z * GRIP_Y);
-    });
+
+      // the sword is already parented to the palm by 20-actors.js with a tuned local offset;
+      // leave that alone and just close the hand around it (clip rewrites the bones each frame)
+
+      // close the hand on it, after the clip has written the bones this frame
+      if (palm) { tmp.copy(restPalm).mul(curlP); palm.setLocalRotation(tmp); }
+      if (knuckle) { tmp.copy(knuckle.getLocalRotation()).mul(curlK); knuckle.setLocalRotation(tmp); }
+      if (fingers) { tmp.copy(fingers.getLocalRotation()).mul(curlF); fingers.setLocalRotation(tmp); }
+      if (thumb) { tmp.copy(thumb.getLocalRotation()).mul(curlT); thumb.setLocalRotation(tmp); }
+      if (thumb2) { tmp.copy(thumb2.getLocalRotation()).mul(curlT2); thumb2.setLocalRotation(tmp); }
+      } catch (e) {
+        if (!B.__gripErr) { B.__gripErr = 1; console.error('GRIPERR ' + (e && e.message)); }
+      }
+    }
+    B.app.on('update', tick);
     return true;
   }
 
@@ -413,6 +443,7 @@
     let n = 0;
     for (const a of B.actors) if (fix(a)) n++;
     if (!n) console.warn('no actor weapon could be re-gripped');
+    if (B.artLog) B.artLog['30-grip'] = n;
   });
 })();
 
@@ -987,14 +1018,14 @@
 
     // embers
     const eTex = emberTex();
-    const eMat = addMat(eTex, '#ffb060', 0.9, true);
+    const eMat = addMat(eTex, '#ffb060', 0.5, true);
     const rand = B.rng(4242);
     const embers = [];
-    const n = B.MOBILE ? 10 : 16;
+    const n = B.MOBILE ? 6 : 10;
     for (let i = 0; i < n; i++) {
       const e = new pc.Entity('ember' + i);
       e.addComponent('render', { type: 'plane', material: eMat, castShadows: false, receiveShadows: false });
-      const s = 0.03 + rand() * 0.035;
+      const s = 0.015 + rand() * 0.018;
       e.setLocalScale(s, s, 1);
       holder.addChild(e);
       embers.push({ e: e, t: rand(), sp: 0.35 + rand() * 0.45, r: 0.22 + rand() * 0.5,
@@ -1024,7 +1055,7 @@
         const em = embers[i];
         em.t += (dt || 0.016) * em.sp;
         if (em.t > 1) { em.t -= 1; em.a = rand() * Math.PI * 2; }
-        const h = 0.20 + em.t * 2.4;
+        const h = 0.20 + em.t * 1.2;
         const rr = em.r * (0.4 + em.t * 1.4);
         em.e.setLocalPosition(Math.cos(em.a + em.t * em.sw) * rr, h, Math.sin(em.a + em.t * em.sw) * rr * 0.6);
         const sc = em.s0 * (1 - em.t * 0.5);
