@@ -200,14 +200,14 @@
 
     // embers
     const eTex = emberTex();
-    const eMat = addMat(eTex, '#ffb060', 0.9, true);
+    const eMat = addMat(eTex, '#ffb060', 0.5, true);
     const rand = B.rng(4242);
     const embers = [];
-    const n = B.MOBILE ? 10 : 16;
+    const n = B.MOBILE ? 6 : 10;
     for (let i = 0; i < n; i++) {
       const e = new pc.Entity('ember' + i);
       e.addComponent('render', { type: 'plane', material: eMat, castShadows: false, receiveShadows: false });
-      const s = 0.03 + rand() * 0.035;
+      const s = 0.015 + rand() * 0.018;
       e.setLocalScale(s, s, 1);
       holder.addChild(e);
       embers.push({ e: e, t: rand(), sp: 0.35 + rand() * 0.45, r: 0.22 + rand() * 0.5,
@@ -237,7 +237,7 @@
         const em = embers[i];
         em.t += (dt || 0.016) * em.sp;
         if (em.t > 1) { em.t -= 1; em.a = rand() * Math.PI * 2; }
-        const h = 0.20 + em.t * 2.4;
+        const h = 0.20 + em.t * 1.2;
         const rr = em.r * (0.4 + em.t * 1.4);
         em.e.setLocalPosition(Math.cos(em.a + em.t * em.sw) * rr, h, Math.sin(em.a + em.t * em.sw) * rr * 0.6);
         const sc = em.s0 * (1 - em.t * 0.5);
