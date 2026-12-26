@@ -9,7 +9,9 @@
   // metres from the pommel to where the fist closes, and a small twist so the blade
   // leaves the hand at the angle the idle clip was authored for
   const GRIP_Y = 0.13;
-  const TWIST = { x: 0, y: 0, z: 0 };
+  // the palm's own +Y runs down the arm, so an unrotated blade points at the ground and
+  // through it; a half turn brings the blade up out of the cobbles
+  const TWIST = { x: 165, y: 0, z: 0 };
 
   function fix(actor) {
     if (!actor || !actor.weapon || !actor.cfg || !actor.cfg.weapon) return false;
@@ -26,12 +28,22 @@
     // the model's origin is its base, so lift it by the grip distance along its own axis
     const grip = new pc.Vec3(0, -GRIP_Y, 0);
     const palmPos = new pc.Vec3();
+    const palmQuat = new pc.Quat();
 
-    B.app.on('postupdate', function () {
+    // 'postupdate' never fires in this PlayCanvas build (measured: 0 in 1.5 s, while 'update'
+    // fires every frame), which is why the earlier version of this step did nothing at all
+    B.app.on('update', function () {
       if (!palm.enabled || !actor.root.enabled) { w.enabled = false; return; }
       w.enabled = true;
-      palm.getPosition(palmPos);
-      const e = palm.getEulerAngles();
+      // WORLD transform: getPosition()/getEulerAngles() are local to the armature, and using
+      // them put the blade at the world origin instead of in the fist
+      const wt = palm.getWorldTransform();
+      wt.getTranslation(palmPos);
+      // pc.Mat4 has no getRotation() in this build - that threw every frame and is why the
+      // step appeared to do nothing. Build the quaternion straight from the matrix instead.
+      palmQuat.setFromMat4(wt);
+      const e = palmQuat.getEulerAngles();
+      w.setPosition(palmPos.x, palmPos.y, palmPos.z);
       w.setEulerAngles(e.x + TWIST.x, e.y + TWIST.y, e.z + TWIST.z);
       // offset along the blade's own up axis, so the fist closes on the hilt
       const m = w.getWorldTransform();
