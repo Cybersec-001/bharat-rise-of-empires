@@ -196,7 +196,7 @@
       }
       faceCam(glow);
     };
-    app.on('postupdate', tick);
+    app.on('update', tick);   // 'postupdate' never fires in this build
 
     // a real warm light so the flame colours the ground instead of only sitting on it
     const lamp = new pc.Entity('fire-light');
@@ -206,7 +206,7 @@
     });
     lamp.setLocalPosition(0, 1.1, 0);
     holder.addChild(lamp);
-    app.on('postupdate', function () {
+    app.on('update', function () {
       const t = performance.now() * 0.001;
       lamp.light.intensity = 0.68 + 0.16 * Math.sin(t * 7.3) + 0.07 * Math.sin(t * 13.1);
     });
