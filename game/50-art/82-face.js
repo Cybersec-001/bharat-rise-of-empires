@@ -46,6 +46,7 @@
     hlMat.update();
     let done = 0;
     for (const actor of B.actors) {
+      const full = (actor === B.hero);   // lids and catchlights are close-up detail; raiders get the cheap face
       const head = actor.model.findByName('Head');
       if (!head) continue;
       const k = 1 / chainScale(head);
@@ -59,6 +60,7 @@
         head.addChild(e);
 
         // a lid over the top of the eye: turns the flat disc into an almond and gives it a shape
+        if (full) {
         const lid = new pc.Entity('eyelid');
         lid.addComponent('model', { type: 'sphere', castShadows: false });
         lid.model.material = lidMat;
@@ -74,6 +76,7 @@
         hl.setLocalScale(HL_R * 2 * k, HL_R * 2 * k, HL_R * k);
         hl.setLocalPosition((side * EYE_X + side * 0.007) * k, (EYE_Y + 0.007) * k, (EYE_Z + 0.020) * k);
         head.addChild(hl);
+        }
 
         // brow
         const bw = new pc.Entity('brow');
