@@ -26,7 +26,6 @@
     // the model's origin is its base, so lift it by the grip distance along its own axis
     const grip = new pc.Vec3(0, -GRIP_Y, 0);
     const palmPos = new pc.Vec3();
-    const palmRot = new pc.EulerAngles();
 
     B.app.on('postupdate', function () {
       if (!palm.enabled || !actor.root.enabled) { w.enabled = false; return; }
